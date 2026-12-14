@@ -21,8 +21,8 @@ test("community trends and CSV agree for every locale, including gaps and zeroes
     trend.at(-1).skips = 2;
     trend.at(-1).savedMs = 90000;
     const data = {
-        today: "2026-12-14", trend, categories: {sponsor: 1000, intro: 2},
-        totals: {segments: 1002, contributors: 1, skips: 2, savedMs: 90000},
+        today: "2026-12-14", trend, categories: {sponsor: 390064, poi_highlight: 1},
+        totals: {segments: 390065, contributors: 1, skips: 2, savedMs: 90000},
     };
     let locale, invalid = false;
     await page.route("**/*", route => {
@@ -44,6 +44,10 @@ test("community trends and CSV agree for every locale, including gaps and zeroes
         await page.waitForSelector("#categories progress");
         assert.deepEqual(await page.locator("#daily dd").allTextContents(), ["13", "2", "1.5", "1"]);
         assert.equal(await page.locator("#totals dd").count(), 4);
+        const categories = page.locator("#categories li");
+        assert.match(await categories.first().textContent(), /390,064 · >99\.9%$/);
+        assert.match(await categories.last().textContent(), /1 · <0\.1%$/);
+        assert.equal(await categories.last().locator("progress").getAttribute("aria-valuetext"), "1 · <0.1%");
         await page.locator("details summary").click();
         for (const days of [7, 14]) {
             await page.selectOption("#range", String(days));
@@ -73,6 +77,19 @@ test("community trends and CSV agree for every locale, including gaps and zeroes
             return hint.textContent.includes(hint.dataset.error);
         });
         assert.equal(await page.locator("#categories progress").count(), 2);
+    }
+    invalid = false;
+    for (const [segments, sponsor, intro, expectation] of [
+        [1000, 999, 1, ["999 · 99.9%", "1 · 0.1%"]],
+        [1000, 1000, 0, ["1,000 · 100%", "0 · 0%"]],
+        [0, 0, 0, ["0", "0"]],
+    ]) {
+        data.totals.segments = segments;
+        data.categories = { sponsor, intro };
+        await page.goto(base);
+        await page.waitForSelector("#categories progress");
+        assert.deepEqual(await page.locator("#categories progress").evaluateAll(bars =>
+            bars.map(bar => bar.getAttribute("aria-valuetext"))), expectation);
     }
     assert.deepEqual(errors, []);
 });
