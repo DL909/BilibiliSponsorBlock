@@ -8,12 +8,13 @@ for (const mode of ["legacy", "rules"] as const) {
         extensionPage: page, extensionServiceWorker: worker, sendContentMessage,
     }, testInfo) => {
         testInfo.setTimeout(90_000);
-        await writeSyncStorage(worker, { skipNoticeDuration: 15, disableSkipping: false, skipEngineMode: mode });
+        await writeSyncStorage(worker, { trackViewCount: false, skipNoticeDuration: 15, disableSkipping: false, skipEngineMode: mode });
         await openRealBilibiliPage(page, testInfo, "https://www.bilibili.com/video/BV1fVySYpEtH/?t=47");
         await waitForBilibiliContentScript(page, sendContentMessage);
         const video = page.locator("video").first();
         await expect.poll(() => video.evaluate(v => v.readyState)).toBeGreaterThanOrEqual(2);
-        await video.evaluate(v => { v.currentTime = 47; });
+        await page.bringToFront();
+        await video.evaluate(v => { v.muted = true; v.currentTime = 47; });
         await expect.poll(() => video.evaluate(async v => {
             if (v.paused) {
                 try {

@@ -5,7 +5,7 @@ const DB_VERSION = 1;
 const STORE_VIDEOS = "videos";
 const STORE_META = "meta";
 const META_KEY = "snapshot";
-const MAX_DECOMPRESSED_BYTES = 128 * 1024 * 1024;
+export const MAX_SNAPSHOT_BYTES = 128 * 1024 * 1024;
 const ALLOWED_CATEGORIES = new Set<string>([
     "sponsor",
     "selfpromo",
@@ -66,7 +66,7 @@ async function decompressStreamBytes(payload: Uint8Array, format: "gzip" | "defl
     while (!chunk.done) {
         const value = chunk.value;
         total += value.byteLength;
-        if (total > MAX_DECOMPRESSED_BYTES) {
+        if (total > MAX_SNAPSHOT_BYTES) {
             await reader.cancel();
             throw new Error("Archive entry exceeds maximum size");
         }
@@ -80,6 +80,18 @@ async function decompressStreamBytes(payload: Uint8Array, format: "gzip" | "defl
         offset += chunk.byteLength;
     }
     return merged;
+}
+
+function crc32(data: Uint8Array): number {
+    const table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+        let entry = i;
+        for (let bit = 0; bit < 8; bit++) entry = (entry >>> 1) ^ (entry & 1 ? 0xedb88320 : 0);
+        table[i] = entry;
+    }
+    let result = 0xffffffff;
+    for (const byte of data) result = (result >>> 8) ^ table[(result ^ byte) & 0xff];
+    return (result ^ 0xffffffff) >>> 0;
 }
 
 function findZipEocd(view: DataView, length: number): number {
@@ -107,6 +119,7 @@ async function extractFirstCsvFromZip(bytes: Uint8Array): Promise<string> {
             throw new Error("Corrupt ZIP central directory entry");
         }
         const compressionMethod = view.getUint16(cdOffset + 10, true);
+        const checksum = view.getUint32(cdOffset + 16, true);
         const compressedSize = view.getUint32(cdOffset + 20, true);
         const uncompressedSize = view.getUint32(cdOffset + 24, true);
         const fileNameLen = view.getUint16(cdOffset + 28, true);
@@ -120,7 +133,7 @@ async function extractFirstCsvFromZip(bytes: Uint8Array): Promise<string> {
         if (!fileName.toLowerCase().endsWith(".csv") || fileName.includes("..")) {
             continue;
         }
-        if (uncompressedSize > MAX_DECOMPRESSED_BYTES || compressedSize > MAX_DECOMPRESSED_BYTES) {
+        if (uncompressedSize > MAX_SNAPSHOT_BYTES || compressedSize > MAX_SNAPSHOT_BYTES) {
             throw new Error("CSV archive entry exceeds size limit");
         }
         if (localHeaderOffset + 30 > bytes.byteLength || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
@@ -142,21 +155,25 @@ async function extractFirstCsvFromZip(bytes: Uint8Array): Promise<string> {
         } else {
             throw new Error(`Unsupported ZIP compression method: ${compressionMethod}`);
         }
-        return new TextDecoder("utf-8", { fatal: false }).decode(rawBytes);
+        if (rawBytes.length !== uncompressedSize || crc32(rawBytes) !== checksum) {
+            throw new Error("CSV checksum or size mismatch");
+        }
+        return new TextDecoder("utf-8", { fatal: true }).decode(rawBytes);
     }
 
     throw new Error("No CSV file found inside ZIP archive");
 }
 
 export async function extractCsvTextFromBytes(bytes: Uint8Array): Promise<string> {
+    if (bytes.byteLength > MAX_SNAPSHOT_BYTES) throw new Error("File exceeds size limit");
     if (bytes.byteLength >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
         return extractFirstCsvFromZip(bytes);
     }
     if (bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
         const plain = await decompressStreamBytes(bytes, "gzip");
-        return new TextDecoder("utf-8", { fatal: false }).decode(plain);
+        return new TextDecoder("utf-8", { fatal: true }).decode(plain);
     }
-    return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
 export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
@@ -171,7 +188,6 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
     }
 
     const byVideoPart = new Map<string, CompactSegment[]>();
-    const seenPerVideo = new Map<string, Set<string>>();
     let segmentCount = 0;
     let skippedRows = 0;
 
@@ -189,6 +205,7 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
         if (
             !/^BV[A-Za-z0-9]{10}$/.test(videoID) ||
             !/^[1-9][0-9]{0,19}$/.test(cid) ||
+            !rawStart.trim() || !rawEnd.trim() ||
             !Number.isFinite(startTime) ||
             !Number.isFinite(endTime) ||
             startTime < 0 ||
@@ -199,15 +216,6 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
             continue;
         }
         const key = `${videoID}:${cid}`;
-        const dedupeKey = `${startTime},${endTime},${category}`;
-        let dedupeSet = seenPerVideo.get(key);
-        if (!dedupeSet) {
-            dedupeSet = new Set<string>();
-            seenPerVideo.set(key, dedupeSet);
-        }
-        if (dedupeSet.has(dedupeKey)) continue;
-        dedupeSet.add(dedupeKey);
-
         let list = byVideoPart.get(key);
         if (!list) {
             list = [];
@@ -217,6 +225,19 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
         segmentCount++;
     }
 
+    // Allocate a temporary set only for parts with more than one interval.
+    for (const [key, list] of byVideoPart) {
+        if (list.length < 2) continue;
+        const seen = new Set<string>();
+        const unique = list.filter(row => {
+            const id = row.join(",");
+            if (seen.has(id)) return false;
+            seen.add(id);
+            return true;
+        });
+        segmentCount -= list.length - unique.length;
+        byVideoPart.set(key, unique);
+    }
     return { byVideoPart, segmentCount, skippedRows };
 }
 
@@ -291,36 +312,42 @@ export async function importOfflineSnapshotBytes(
 ): Promise<OfflineSnapshotMeta> {
     const csvText = await extractCsvTextFromBytes(bytes);
     const parsed = parseSnapshotCsv(csvText);
+    if (!parsed.segmentCount || parsed.skippedRows) throw new Error("Invalid snapshot rows");
     const db = await openSnapshotDb();
     try {
-        const clearTx = db.transaction([STORE_VIDEOS, STORE_META], "readwrite");
-        clearTx.objectStore(STORE_VIDEOS).clear();
-        clearTx.objectStore(STORE_META).clear();
-        await txDone(clearTx);
-
-        const entries = Array.from(parsed.byVideoPart.entries());
-        const chunkSize = 4000;
-        for (let offset = 0; offset < entries.length; offset += chunkSize) {
-            const chunk = entries.slice(offset, offset + chunkSize);
-            const tx = db.transaction(STORE_VIDEOS, "readwrite");
-            const store = tx.objectStore(STORE_VIDEOS);
-            for (const [k, s] of chunk) {
-                store.put({ k, s } satisfies OfflineVideoRecord);
-            }
-            await txDone(tx);
-            onProgress?.(Math.min(offset + chunk.length, entries.length), entries.length);
-        }
-
         const meta: OfflineSnapshotMeta = {
             id: META_KEY,
             sourceName,
             importedAt: Date.now(),
             segmentCount: parsed.segmentCount,
-            videoCount: entries.length,
+            videoCount: parsed.byVideoPart.size,
         };
-        const metaTx = db.transaction(STORE_META, "readwrite");
-        metaTx.objectStore(STORE_META).put(meta);
-        await txDone(metaTx);
+        // Keep the replacement atomic. Queue a bounded batch while the transaction is active.
+        const tx = db.transaction([STORE_VIDEOS, STORE_META], "readwrite");
+        const done = txDone(tx);
+        const store = tx.objectStore(STORE_VIDEOS);
+        const entries = parsed.byVideoPart.entries();
+        let written = 0;
+        const writeBatch = () => {
+            try {
+                if (written) onProgress?.(written, meta.videoCount);
+                if (written === meta.videoCount) {
+                    tx.objectStore(STORE_META).put(meta);
+                    return;
+                }
+                const end = Math.min(written + 2000, meta.videoCount);
+                while (written < end) {
+                    const [k, s] = entries.next().value;
+                    const request = store.put({ k, s } satisfies OfflineVideoRecord);
+                    written++;
+                    if (written === end) request.onsuccess = writeBatch;
+                }
+            } catch {
+                tx.abort();
+            }
+        };
+        store.clear().onsuccess = writeBatch;
+        await done;
         return meta;
     } finally {
         db.close();
@@ -331,33 +358,28 @@ export async function exportOfflineSnapshotCsv(): Promise<{ csv: string; meta: O
     if (typeof indexedDB === "undefined") return null;
     const db = await openSnapshotDb();
     try {
-        const meta = await getOfflineSnapshotMeta();
-        if (!meta || meta.segmentCount === 0) return null;
-
-        const lines: string[] = ["videoID,cid,startTime,endTime,category"];
-        const tx = db.transaction(STORE_VIDEOS, "readonly");
+        const tx = db.transaction([STORE_META, STORE_VIDEOS], "readonly");
+        const done = txDone(tx);
+        const metaRequest = tx.objectStore(STORE_META).get(META_KEY);
         const store = tx.objectStore(STORE_VIDEOS);
-        await new Promise<void>((resolve, reject) => {
-            const req = store.openCursor();
+        const lines: string[] = ["videoID,cid,startTime,endTime,category"];
+        const readBatch = (after?: string) => {
+            const req = store.getAll(after ? IDBKeyRange.lowerBound(after, true) : undefined, 2000);
             req.onsuccess = () => {
-                const cursor = req.result;
-                if (!cursor) {
-                    resolve();
-                    return;
+                const rows = req.result as OfflineVideoRecord[];
+                for (const { k, s } of rows) {
+                    const key = k.replace(":", ",");
+                    for (const segment of s) lines.push(key + "," + segment.join(","));
                 }
-                const record = cursor.value as OfflineVideoRecord;
-                const sep = record.k.indexOf(":");
-                const bv = record.k.slice(0, sep);
-                const cid = record.k.slice(sep + 1);
-                for (const [startTime, endTime, category] of record.s) {
-                    lines.push(`${bv},${cid},${startTime},${endTime},${category}`);
-                }
-                cursor.continue();
+                if (rows.length === 2000) readBatch(rows[rows.length - 1].k);
             };
-            req.onerror = () => reject(req.error);
-        });
-        await txDone(tx);
-        return { csv: `${lines.join("\n")}\n`, meta };
+        };
+        readBatch();
+        await done;
+        const meta = metaRequest.result as OfflineSnapshotMeta | undefined;
+        if (!meta?.segmentCount) return null;
+        if (lines.length !== meta.segmentCount + 1) throw new Error("Incomplete snapshot");
+        return { csv: lines.join("\n") + "\n", meta };
     } finally {
         db.close();
     }

@@ -12,7 +12,7 @@
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Chrome%20Store-Install-215e50?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome Web Store" /></a>
   <a href="https://bsbc.pages.dev/fx"><img src="https://img.shields.io/badge/Firefox%20AMO-Install-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons" /></a>
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Microsoft%20Edge-Install-0078D7?style=flat-square&logo=microsoftedge&logoColor=white" alt="Microsoft Edge" /></a>
-  <a href="https://bsbc.pages.dev/r"><img src="https://img.shields.io/badge/Offline%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="Offline ZIPs" /></a>
+  <a href="https://yingluom.github.io/r/"><img src="https://img.shields.io/badge/Offline%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="Offline ZIPs" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-486159?style=flat-square" alt="GPL-3.0" /></a>
 </p>
 
@@ -21,12 +21,12 @@
 </p>
 
 <p align="center">
-  <a href="https://bsbc.pages.dev/en/">Website</a> ·
+  <a href="https://yingluom.github.io/en/">Website</a> ·
   <a href="https://bsbc.pages.dev/v">Demo</a> ·
-  <a href="https://bsbc.pages.dev/en/c/">Stats</a> ·
+  <a href="https://yingluom.github.io/en/c/">Stats</a> ·
   <a href="https://bsbc.pages.dev/s">Leaderboard</a> ·
-  <a href="https://bsbc.pages.dev/en/n/">Speedtest</a> ·
-  <a href="https://bsbc.pages.dev/en/u/">Status</a> ·
+  <a href="https://yingluom.github.io/en/n/">Speedtest</a> ·
+  <a href="https://yingluom.github.io/en/u/">Status</a> ·
   <a href="https://bsbc.pages.dev/f">Report Issue</a>
 </p>
 
@@ -64,13 +64,16 @@ Try the [sample marked video][demo] (starts at `0:47`, skips around `0:51` → `
 
 ## 3. Node Speedtest & Local Mirror
 
+- Import the [anonymous snapshot][archive] (389,978 segments) under **Settings → Experimental → Cache management**. It is used during outages and rate limits. An empty response from the live service takes precedence.
 - **Speedtest & Batch Import**: Measure node latency at [Speedtest][speedtest], or paste multiple URLs / a `.json` feed under **Settings → Advanced → Server Nodes**.
-- **Local / NAS Read-Only Mirror**: Download the [anonymous snapshot][archive] and run `python scripts/local_mirror.py "public-skip-segments-2026-11-22.zip"` (add `--host 0.0.0.0 --port 8765` for LAN/NAS and point primary server to `http://<LAN-IP>:8765/readonly`). See [docs/local-mirror.md][mirror].
+- **Local / NAS Read-Only Mirror**: Download the [anonymous snapshot][archive] and run `python scripts/local_mirror.py "public-skip-segments-2026-12-12.zip"` (add `--host 0.0.0.0 --port 8765` for LAN/NAS and point primary server to `http://<LAN-IP>:8765/readonly`). See [docs/local-mirror.md][mirror].
 
 ---
 
 ## 4. Troubleshooting & Privacy
 
+- **Firefox submission errors.** For 403, enable community contributions in the popup. Older releases can report 502 even after authorization. Update to 1.0.7.3 or later and reload the video page.
+- **Keep settings backups private.** They can include your community identity and local name. Only share anonymous segment data.
 - **Reloaded ZIP still shows the old version?** Check the loaded path in `chrome://extensions` **Details** so the new ZIP overwrites the exact folder containing `manifest.json`.
 - **Migrating settings and ID**: Export your primary config under **Settings → Backup** and import it on the new machine.
 - **Privacy**: Lookups send only BV ID and video part; local UP rules and the 1-hour offline cache never leave your device; skip counts send only segment IDs and can be disabled. See [Privacy][privacy].
@@ -90,12 +93,12 @@ Built upon [hanydd/BilibiliSponsorBlock](https://github.com/hanydd/BilibiliSpons
 
 [ch]: https://bsbc.pages.dev/ch
 [fx]: https://bsbc.pages.dev/fx
-[release]: https://bsbc.pages.dev/r
-[chrome]: https://bsbc.pages.dev/d
+[release]: https://github.com/yingluom/BilibiliSponsorBlock/releases
+[chrome]: https://yingluom.github.io/d/
 [demo]: https://bsbc.pages.dev/v
-[demo-mp4]: https://bsbc.pages.dev/demo.mp4
-[speedtest]: https://bsbc.pages.dev/en/n/
-[archive]: https://bsbc.pages.dev/a
+[demo-mp4]: https://yingluom.github.io/demo.mp4
+[speedtest]: https://yingluom.github.io/en/n/
+[archive]: https://github.com/yingluom/BilibiliSponsorBlock/releases/tag/data-2026-12-12
 [mirror]: https://bsbc.pages.dev/m
 [compat]: https://bsbc.pages.dev/k
-[privacy]: https://bsbc.pages.dev/en/privacy
+[privacy]: https://yingluom.github.io/en/privacy/

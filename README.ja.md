@@ -12,7 +12,7 @@
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Chrome%20%E3%82%B9%E3%83%88%E3%82%A2-%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB-215e50?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome ウェブストア" /></a>
   <a href="https://bsbc.pages.dev/fx"><img src="https://img.shields.io/badge/Firefox%20AMO-%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons" /></a>
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Microsoft%20Edge-%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB-0078D7?style=flat-square&logo=microsoftedge&logoColor=white" alt="Microsoft Edge" /></a>
-  <a href="https://bsbc.pages.dev/r"><img src="https://img.shields.io/badge/%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="オフライン ZIP" /></a>
+  <a href="https://yingluom.github.io/r/"><img src="https://img.shields.io/badge/%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="オフライン ZIP" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-486159?style=flat-square" alt="GPL-3.0" /></a>
 </p>
 
@@ -21,12 +21,12 @@
 </p>
 
 <p align="center">
-  <a href="https://bsbc.pages.dev/ja/">公式サイト</a> ·
+  <a href="https://yingluom.github.io/ja/">公式サイト</a> ·
   <a href="https://bsbc.pages.dev/v">動作デモ</a> ·
-  <a href="https://bsbc.pages.dev/ja/c/">統計</a> ·
+  <a href="https://yingluom.github.io/ja/c/">統計</a> ·
   <a href="https://bsbc.pages.dev/s">ランキング</a> ·
-  <a href="https://bsbc.pages.dev/ja/n/">速度測定</a> ·
-  <a href="https://bsbc.pages.dev/ja/u/">稼働状況</a> ·
+  <a href="https://yingluom.github.io/ja/n/">速度測定</a> ·
+  <a href="https://yingluom.github.io/ja/u/">稼働状況</a> ·
   <a href="https://bsbc.pages.dev/f">不具合報告</a>
 </p>
 
@@ -64,13 +64,16 @@
 
 ## 3. ノード速度測定とローカルミラー
 
+- 「設定 → 実験機能 → キャッシュ管理」で[匿名スナップショット][archive]（389,978 件）を読み込めます。通信障害やアクセス制限の際に自動で利用します。サーバーが該当区間なしと回答した場合は、その結果を優先します。
 - **速度測定と一括取り込み**：[速度測定ページ][speedtest]で遅延を計測、または「設定 → 詳細 → サーバーノード」に複数 URL や `.json` リストを貼り付けて一括追加・切替できます。
-- **ローカル / NAS 読み取り専用ミラー**：[匿名スナップショット][archive]を取得し、`python scripts/local_mirror.py "public-skip-segments-2026-11-22.zip"` を実行（LAN 共有時は `--host 0.0.0.0 --port 8765` を付け、優先サーバーに `http://<LAN_IP>:8765/readonly` を指定）。詳細は[ローカルミラー説明書][mirror]をご覧ください。
+- **ローカル / NAS 読み取り専用ミラー**：[匿名スナップショット][archive]を取得し、`python scripts/local_mirror.py "public-skip-segments-2026-12-12.zip"` を実行（LAN 共有時は `--host 0.0.0.0 --port 8765` を付け、優先サーバーに `http://<LAN_IP>:8765/readonly` を指定）。詳細は[ローカルミラー説明書][mirror]をご覧ください。
 
 ---
 
 ## 4. よくある質問とプライバシー
 
+- **Firefox で投稿できない場合**。403 が表示されたらポップアップで投稿を許可してください。許可後も旧版では 502 が表示されることがあります。1.0.7.3 以降に更新して動画ページを再読み込みしてください。
+- **設定のバックアップは公開しないでください。** コミュニティ ID や端末内のニックネームが含まれる場合があります。区間の共有には匿名データをお使いください。
 - **ZIP 上書き後もバージョンが変わらない**：`chrome://extensions`「詳細」で読み込み元を確認し、`manifest.json` 直下のフォルダーへ正しく上書きされているか確認してください。
 - **別端末への引き継ぎ**：「設定 → バックアップ」からメイン設定（コミュニティ ID と表示名を含む）を書き出して移行先で読み込みます。
 - **プライバシー**：照会時は BV 番号とパートのみ送信。端末内の投稿者別ルールや 1 時間キャッシュは送信されず、スキップ統計（区間 ID のみ）も設定で無効化できます。詳細は[プライバシー][privacy]をご覧ください。
@@ -90,12 +93,12 @@ npm ci && npm run build:chrome && npm test
 
 [ch]: https://bsbc.pages.dev/ch
 [fx]: https://bsbc.pages.dev/fx
-[release]: https://bsbc.pages.dev/r
-[chrome]: https://bsbc.pages.dev/d
+[release]: https://github.com/yingluom/BilibiliSponsorBlock/releases
+[chrome]: https://yingluom.github.io/d/
 [demo]: https://bsbc.pages.dev/v
-[demo-mp4]: https://bsbc.pages.dev/demo.mp4
-[speedtest]: https://bsbc.pages.dev/ja/n/
-[archive]: https://bsbc.pages.dev/a
+[demo-mp4]: https://yingluom.github.io/demo.mp4
+[speedtest]: https://yingluom.github.io/ja/n/
+[archive]: https://github.com/yingluom/BilibiliSponsorBlock/releases/tag/data-2026-12-12
 [mirror]: https://bsbc.pages.dev/m
 [compat]: https://bsbc.pages.dev/k
-[privacy]: https://bsbc.pages.dev/ja/privacy
+[privacy]: https://yingluom.github.io/ja/privacy/

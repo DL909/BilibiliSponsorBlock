@@ -140,7 +140,7 @@ body {
 
 .tab-heading:hover {
 	background-color: var(--tab-button-hover);
-	color: white;
+	color: var(--tab-hover);
 }
 
 .tab-heading.selected {
@@ -262,7 +262,7 @@ input[type="number"] {
 	border-style: solid;
 	border-radius: 15px;
 	max-height: 100vh;
-	width: 400px;
+	width: min(400px, calc(100vw - 24px));
 	overflow-x: auto;
 	z-index: 100;
 	padding: 15px;
@@ -370,6 +370,7 @@ input[type="number"] {
 
 .option-text-box {
 	width: 300px;
+	max-width: 100%;
 }
 
 #advanced > .server-settings.section {
@@ -767,7 +768,9 @@ input[type="number"] {
 	font-size: 14px;
 	font-weight: 600;
 
-	width: max-content;
+	width: fit-content;
+	max-width: 100%;
+	overflow-wrap: anywhere;
 	transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -816,23 +819,19 @@ input[type="number"] {
 }
 
 .switch-container {
-	content: attr(label-name);
-	width: max-content;
-
-	font-size: 14px;
-
-	display: table;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
+    font-size: 14px;
 }
 
 .switch-container .switch-label {
-	display: table-cell;
-	vertical-align: middle;
-
-	padding: 4px;
-}
-
-.switch-label {
-	width: inherit;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+    cursor: pointer;
 }
 
 .switch {
@@ -859,9 +858,9 @@ input[type="number"] {
 	background-color: var(--slider);
 }
 
-.animated * {
-	-webkit-transition: 0.4s;
-	transition: 0.4s;
+.switch input:focus-visible + .slider {
+    outline: 2px solid var(--server-node-active);
+    outline-offset: 3px;
 }
 
 .slider:before {
@@ -874,9 +873,9 @@ input[type="number"] {
 	background-color: white;
 }
 
-.animated .slider:before {
-	-webkit-transition: 0.4s;
-	transition: 0.4s;
+@media (prefers-reduced-motion: no-preference) {
+    .animated .slider { transition: background-color 150ms ease; }
+    .animated .slider:before { transition: transform 150ms ease; }
 }
 
 input:checked + .slider {
@@ -895,7 +894,7 @@ input:checked + .slider:before {
 	width: max-content;
 
 	font-size: 14px;
-	color: white;
+	color: var(--title);
 }
 
 /* Rounded sliders */
@@ -1065,7 +1064,7 @@ svg {
 	width: max-content;
 
 	font-size: 14px;
-	color: white;
+	color: var(--title);
 }
 
 /* React styles */
@@ -1111,111 +1110,53 @@ svg {
 	font-size: 10px;
 }
 
-/* Top bar navigation for smaller screens */
-@media only screen and (max-height: 765px), only screen and (max-width: 1200px) {
-	#options-container {
-		flex-direction: column;
-	}
-
-	#menubar {
-		gap: 8px;
-		min-width: unset;
-		max-width: unset;
-		padding: 8px;
-	}
-
-	#navigation {
-		gap: 8px;
-		flex-direction: row;
-		flex-wrap: wrap;
-		justify-content: center;
-	}
-
-	#options {
-		padding: 0 50px;
-	}
-
-	#options > div {
-		max-width: 70%;
-	}
-
-	.tab-heading {
-		width: unset;
-		min-width: unset;
-		height: 35px;
-		line-height: 35px;
-		font-size: 16px;
-		padding: 0 10px;
-		margin: 0;
-	}
-
-	#title {
-		width: 100%;
-		font-size: 30px;
-		padding: 10px;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-	}
-
-	#title .profilepic {
-		height: 40px;
-		margin-right: 10px;
-	}
-
-	#title .title-text {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	#createdBy {
-		margin: 10px 0 0 0;
-		height: unset;
-		width: 100%;
-	}
-
-	#createdBy > div {
-		display: inline-block;
-	}
-
-	#sbDonate {
-		position: absolute;
-		right: 30px;
-		margin-top: 10px;
-	}
-
-	#version {
-		font-size: 10px;
-		height: 10px;
-		width: 100%;
-		text-align: center;
-		margin-top: 5px;
-		padding-right: 80px;
-	}
-
-	.sticky #menubar {
-		position: fixed;
-		left: 0;
-		right: 0;
-		margin: 0 15px;
-	}
-
-	.sticky #title,
-	.sticky #createdBy {
-		display: none;
-	}
-}
-
-@media only screen and (max-width: 800px) {
-	#options {
-		padding: 0 15px;
-	}
-
-	#options > div {
-		max-width: 100%;
-	}
+/* Keep the full content area usable when the window is short. */
+@media (max-width: 1040px) {
+    #options-container { flex-direction: column; }
+    #menubar {
+        flex: 0 0 auto;
+        min-width: 0;
+        max-width: none;
+        max-height: 55vh;
+        overflow-y: auto;
+        margin: 10px;
+        gap: 8px;
+        padding: 8px;
+    }
+    #title {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 2px;
+        font-size: 18px;
+    }
+    #title .profilepic { height: 28px; }
+    #version { font-size: 12px; height: auto; }
+    #navigation {
+        gap: 5px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .tab-heading {
+        width: auto;
+        min-height: 36px;
+        height: auto;
+        line-height: 1.35;
+        font-size: 14px;
+        padding: 6px 10px;
+        margin: 0;
+    }
+    #options {
+        flex: 1;
+        min-height: 0;
+        padding: 0 clamp(12px, 3vw, 32px) 20px;
+    }
+    #options > .option-group { width: 100%; min-width: 0; }
+    #navigation-tools > summary { color: var(--selected-ink); }
+    #navigation-tools[open] { border-top: 1px solid var(--border-color); }
+    #navigation-tools #createdBy { height: auto; }
 }
 
 .upsellButton {
@@ -1237,6 +1178,9 @@ svg {
 	vertical-align: middle;
 }
 
+#cacheStatsContainer { overflow-x: auto; }
+#cacheStatsContainer .cache-stats-table { width: 100%; text-align: start; }
+#clearAllCache { color: var(--server-node-unavailable); background: transparent; border-color: currentColor; }
 .cache-stats-table td,
 .cache-stats-table th {
 	padding: 10px;
@@ -1346,10 +1290,6 @@ svg {
 	.tab-heading { font-size: 14px; }
 }
 
-/* While scrolling, reserve the pinned header for section navigation. */
-@media (max-height: 765px), (max-width: 1200px) {
-	.sticky #navigation-tools { display: none; }
-}
 @media (max-width: 640px) {
 	#menubar { margin: 8px; }
 	#navigation {
@@ -1363,12 +1303,11 @@ svg {
 		min-height: 38px;
 		padding: 5px 3px;
 	}
-	.sticky #menubar { margin: 0 8px; }
 }
 
 /* Wide layouts keep navigation in one column and long forms in a readable measure. */
-@media (min-width: 1201px) and (min-height: 766px) {
-    #menubar { flex: 0 0 264px; min-width: 0; gap: 14px; margin: 0; padding: 18px 14px; border: 0; border-right: 1px solid var(--border-color); border-radius: 0; overflow-y: auto; }
+@media (min-width: 1041px) {
+    #menubar { flex: 0 0 clamp(222px, 21vw, 264px); min-width: 0; gap: 14px; margin: 0; padding: 18px 14px; border: 0; border-right: 1px solid var(--border-color); border-radius: 0; overflow-y: auto; }
     #menubar #title { padding: 4px 0 14px; border-bottom: 1px solid var(--border-color); display: grid; grid-template-columns: 32px 1fr; align-items: center; column-gap: 10px; text-align: start; }
     #menubar #title img { width: 32px; height: 32px; grid-row: span 2; }
     #menubar #title .title-text { font-size: 15px; line-height: 1.28; font-weight: 700; }
@@ -1385,6 +1324,8 @@ svg {
 }
 
 #navigation-tools { min-width: 0; }
+.community-language .help-disclosure { min-width: 0; overflow-wrap: anywhere; }
+.community-language details[open] > small { display: block; }
 #navigation-tools > summary { cursor: pointer; padding: 7px; }
 #communityUpdateCheck {
     font: inherit;
@@ -1399,7 +1340,7 @@ svg {
 #navigation-tools #sbDonate { position: static; margin: 0; font-size: inherit; }
 #navigation-tools #createdBy { margin: 12px 0 0; font-size: 12px; line-height: 1.6; }
 #navigation-tools #createdBy > * { font-size: inherit; }
-@media (min-width: 641px) {
+@media (min-width: 1041px) {
     #navigation-tools > summary { display: none; }
 }
 @media (max-width: 640px) {
@@ -1412,6 +1353,7 @@ svg {
     width: 1.15em;
     height: 1.15em;
     margin-inline-end: .5em;
+    flex: none;
     vertical-align: -.18em;
     fill: none;
     stroke: currentColor;
@@ -1500,7 +1442,6 @@ svg {
     .community-language details[open] > small {
         animation: settings-reveal 170ms ease-out;
     }
-    .community-language details[open] > small { display: block; }
 }
 
 @keyframes settings-reveal {
@@ -1593,8 +1534,8 @@ svg {
     padding: 6px 10px;
     border: none;
     border-radius: 6px;
-    background: var(--tab-color);
-    color: #fff;
+    background: var(--selected-fill);
+    color: var(--selected-ink);
     font-weight: 600;
     font-size: 13px;
 }

@@ -1,8 +1,6 @@
-// Community identity (install token + local display name) lives in raw
-// chrome.storage.local keys, outside Config.local, so settings export/import
-// used to drop it: reinstall + import meant a new token and a new anonymous
-// name (issue #5). These helpers carry the identity keys through the local
-// ("OtherData") export under a dedicated field.
+import { promiseStorage, PromiseStorageArea } from "./storage";
+// Settings and local backups carry the install token and display name in a
+// dedicated field. These keys always belong in local storage, never in sync.
 
 export const COMMUNITY_IDENTITY_FIELD = "__communityIdentity";
 
@@ -41,7 +39,7 @@ export function validateCommunityIdentity(input: unknown): Record<string, string
 
 // Reads the identity keys currently in local storage, for export.
 export async function readCommunityIdentity(): Promise<Record<string, string>> {
-    const all = await chrome.storage.local.get(null);
+    const all = await promiseStorage().local.get(null);
     return pickCommunityIdentity(all ?? {});
 }
 
@@ -72,6 +70,33 @@ export function extractCommunityIdentity(parsed: Record<string, unknown>): {
     config: Record<string, unknown>;
     identity: Record<string, string>;
 } {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid backup");
     const rawIdentity = parsed[COMMUNITY_IDENTITY_FIELD];
-    return { config: stripCommunityIdentityKeys(parsed), identity: validateCommunityIdentity(rawIdentity) };
+    const identity = validateCommunityIdentity(rawIdentity);
+    // A partially corrupt identity must not become a valid, incomplete replacement.
+    if (rawIdentity !== undefined && (!rawIdentity || typeof rawIdentity !== "object" || Array.isArray(rawIdentity)
+        || Object.keys(rawIdentity).length !== Object.keys(identity).length)) {
+        throw new Error("Invalid community identity");
+    }
+    return { config: stripCommunityIdentityKeys(parsed), identity };
+}
+
+// Persist a backup in a single storage write before switching the user's identity.
+// If the background rejects the identity, restore only the affected settings.
+export async function restoreBackup(
+    area: PromiseStorageArea,
+    values: Record<string, unknown>,
+    restoreIdentity: () => Promise<boolean>
+): Promise<void> {
+    const keys = Object.keys(values);
+    const previous = await area.get(keys);
+    await area.set(values);
+    try {
+        if (!await restoreIdentity()) throw new Error("Identity restore failed");
+    } catch (error) {
+        const added = keys.filter(key => !Object.prototype.hasOwnProperty.call(previous, key));
+        await area.set(previous);
+        if (added.length) await area.remove(added);
+        throw error;
+    }
 }

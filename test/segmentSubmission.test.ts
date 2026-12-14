@@ -226,6 +226,36 @@ describe("segment submission business events", () => {
         expect(preview).toHaveBeenCalledWith({ time: 28, unpause: true, segmentId: "latest" });
     });
 
+    test.each([
+        { statusCode: 429, responseText: '{"error":"daily_capacity"}', successType: -1 },
+        { statusCode: 405, responseText: '{"error":"duplicate_vote"}', successType: 0 },
+        undefined,
+    ])("an unrecorded vote clears the notice without changing the segment or skip stats (%j)", async (reply) => {
+        jest.dontMock("../src/utils/formating");
+        (chrome.i18n.getMessage as jest.Mock).mockImplementation((key: string) => key);
+        const { contentState } = await import("../src/content/state");
+        const { SponsorHideType, SponsorSourceType } = await import("../src/types");
+        const Config = (await import("../src/config")).default;
+        const { vote } = await import("../src/content/segmentSubmission");
+        const segment = {
+            UUID: "server-segment", segment: [0, 30], source: SponsorSourceType.Server, hidden: SponsorHideType.Downvoted,
+        } as SponsorTime;
+        contentState.sponsorTimes = [segment];
+        const notice = {
+            addVoteButtonInfo: jest.fn(), resetVoteButtonInfo: jest.fn(), setNoticeInfoMessage: jest.fn(), afterVote: jest.fn(),
+        };
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementationOnce((_request, callback) => callback(reply));
+
+        const result = await vote(1, segment.UUID, undefined, notice as unknown as Parameters<typeof vote>[3]);
+
+        expect(result.successType).toBe(reply?.successType ?? -1);
+        expect(notice.afterVote).not.toHaveBeenCalled();
+        expect(notice.resetVoteButtonInfo).toHaveBeenCalledTimes(1);
+        if (reply?.statusCode === 429) expect(notice.setNoticeInfoMessage).toHaveBeenLastCalledWith("segmentRateLimited");
+        expect(segment.hidden).toBe(SponsorHideType.Downvoted);
+        expect(Config.config).toMatchObject({ minutesSaved: 0, skipCount: 0 });
+    });
+
     test("voteAsync emits segment/updated after a successful vote updates local state", async () => {
         try {
             const { createContentApp } = await import("../src/content/app");
@@ -256,6 +286,8 @@ describe("segment submission business events", () => {
 
             expect(response).toMatchObject({ successType: 1 });
             expect(segment.hidden).toBe(SponsorHideType.Visible);
+            const Config = (await import("../src/config")).default;
+            expect(Config.config).toMatchObject({ minutesSaved: 0, skipCount: 0 });
             expect(segmentUpdatedEvents).toEqual([
                 expect.objectContaining({
                     videoID: "BV1test",

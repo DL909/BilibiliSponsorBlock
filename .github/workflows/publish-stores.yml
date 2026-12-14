@@ -50,7 +50,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
 
       - name: Install dependencies
@@ -115,6 +115,9 @@ jobs:
         run: |
           expected_version="${{ steps.version.outputs.version }}"
           for package in artifacts/chrome-extension.zip artifacts/firefox-extension.zip artifacts/edge-extension.zip; do
+            for file in LICENSE LICENSE-APPSTORE.txt COMMUNITY-NOTICE.txt; do
+              unzip -p "$package" "$file" | cmp "$file" -
+            done
             packaged_version="$(unzip -p "$package" manifest.json | node -e 'let input = ""; process.stdin.on("data", chunk => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).version));')"
             if [[ "$packaged_version" != "$expected_version" ]]; then
               echo "::error file=$package::Expected version $expected_version, found $packaged_version"

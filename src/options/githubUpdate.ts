@@ -50,15 +50,40 @@ export function inspectRelease(value: unknown): Update {
 const updateCacheKey = "communityLatestRelease";
 const hour = 60 * 60 * 1000;
 
+// A data snapshot may temporarily own GitHub's "latest" pointer.
+// Keep the same repository, channel and asset validation on the fallback route.
+export function inspectExtensionReleases(list: unknown): Update {
+    if (!Array.isArray(list)) return { kind: "error" };
+    let bestVersion: number[] | undefined;
+    let best: Update = { kind: "error" };
+    for (const release of list) {
+        const parts = versionParts(release?.tag_name);
+        if (!parts || release.draft !== false || release.prerelease !== false) continue;
+        const difference = bestVersion ? parts.map((v, i) => v - bestVersion[i]).find(v => v !== 0) : 1;
+        if (difference > 0) {
+            bestVersion = parts;
+            best = inspectRelease(release);
+        }
+    }
+    return best;
+}
+
 async function fetchGitHubUpdate(): Promise<Update> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-        const response = await fetch(latestReleaseApi, {
+        const options: RequestInit = {
             credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
             signal: controller.signal,
-        });
-        return response.ok ? inspectRelease(await response.json()) : { kind: "error" };
+        };
+        const response = await fetch(latestReleaseApi, options);
+        if (!response.ok) return { kind: "error" };
+        const latest = await response.json();
+        if (typeof latest?.tag_name === "string" && latest.tag_name.startsWith("data-")) {
+            const releases = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=30`, options);
+            return releases.ok ? inspectExtensionReleases(await releases.json()) : { kind: "error" };
+        }
+        return inspectRelease(latest);
     } catch {
         return { kind: "error" };
     } finally {

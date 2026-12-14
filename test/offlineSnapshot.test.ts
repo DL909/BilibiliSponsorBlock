@@ -44,11 +44,18 @@ function buildSingleEntryZip(fileName: string, content: Uint8Array, deflate: boo
     const payload = deflate ? Uint8Array.from(zlib.deflateRawSync(content)) : content;
     const nameBytes = new TextEncoder().encode(fileName);
 
+    let crc = 0xffffffff;
+    for (const value of content) {
+        crc ^= value;
+        for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+    }
+    crc = ~crc >>> 0;
     const local = new Uint8Array(30 + nameBytes.length);
     const localView = new DataView(local.buffer);
     localView.setUint32(0, 0x04034b50, true);
     localView.setUint16(4, 20, true);
     localView.setUint16(8, method, true);
+    localView.setUint32(14, crc, true);
     localView.setUint32(18, payload.byteLength, true);
     localView.setUint32(22, content.byteLength, true);
     localView.setUint16(26, nameBytes.length, true);
@@ -61,6 +68,7 @@ function buildSingleEntryZip(fileName: string, content: Uint8Array, deflate: boo
     cdView.setUint16(4, 20, true);
     cdView.setUint16(6, 20, true);
     cdView.setUint16(10, method, true);
+    cdView.setUint32(16, crc, true);
     cdView.setUint32(20, payload.byteLength, true);
     cdView.setUint32(24, content.byteLength, true);
     cdView.setUint16(28, nameBytes.length, true);
@@ -99,13 +107,14 @@ test("parseSnapshotCsv validates header, filters bad rows, and deduplicates", ()
         "BV1MAe8zYEch,31872453235,10.5,25,sponsor",
         "BV1MAe8zYEch,31872453235,30,45,intro",
         "BAD_ID,123,1,2,sponsor",
+        "BV1MAe8zYEch,123, ,12,sponsor",
         "BV1MAe8zYEch,123,20,10,sponsor",
         "BV1MAe8zYEch,123,10,20,unknown_cat",
     ].join("\n");
 
     const parsed = parseSnapshotCsv(csv);
     expect(parsed.segmentCount).toBe(2);
-    expect(parsed.skippedRows).toBe(3);
+    expect(parsed.skippedRows).toBe(4);
     expect(parsed.byVideoPart.get("BV1MAe8zYEch:31872453235")).toEqual([
         [10.5, 25, "sponsor"],
         [30, 45, "intro"],
@@ -123,6 +132,9 @@ test("extractCsvTextFromBytes decodes CSV, stored ZIP, deflated ZIP, and GZIP", 
     const storedZip = buildSingleEntryZip("public-skip-segments-2026-11-22.csv", csvBytes, false);
     expect(await extractCsvTextFromBytes(storedZip)).toBe(csvText);
 
+    storedZip[30 + "public-skip-segments-2026-11-22.csv".length + 1] ^= 1;
+    await expect(extractCsvTextFromBytes(storedZip)).rejects.toThrow();
+
     const deflatedZip = buildSingleEntryZip("public-skip-segments-2026-11-22.csv", csvBytes, true);
     expect(await extractCsvTextFromBytes(deflatedZip)).toBe(csvText);
 
@@ -130,7 +142,7 @@ test("extractCsvTextFromBytes decodes CSV, stored ZIP, deflated ZIP, and GZIP", 
     expect(await extractCsvTextFromBytes(gzipped)).toBe(csvText);
 });
 
-test("segmentRequest falls back to offline snapshot pack on 503/429 outages and filters categories", async () => {
+test.each([408, 429, 502, 503])("falls back to offline snapshot for HTTP %i and filters categories", async status => {
     const lookupSpy = jest.spyOn(offlineSnapshotModule, "lookupOfflineSegments").mockResolvedValue([
         {
             category: "sponsor" as Category,
@@ -149,13 +161,29 @@ test("segmentRequest falls back to offline snapshot pack on 503/429 outages and 
             source: SponsorSourceType.Server,
         },
     ]);
-    global.fetch = jest.fn(async () => new Response("unavailable", { status: 503 })) as unknown as typeof fetch;
+    global.fetch = jest.fn(async () => new Response("unavailable", { status })) as unknown as typeof fetch;
 
     const result = await getSegmentsBackground("BV1MAe8zYEch+31872453235" as never);
     expect(lookupSpy).toHaveBeenCalledWith("BV1MAe8zYEch" as BVID, "31872453235" as CID);
-    expect(result.status).toBe(503);
+    expect(result.status).toBe(status);
     expect(result.usingCachedSegments).toBe(true);
     expect(result.segments).toHaveLength(1);
     expect(result.segments?.[0].category).toBe("sponsor");
     lookupSpy.mockRestore();
+});
+
+
+test.each(["", "BV1MAe8zYEch,123,10,20,sponsor\nBAD,123,1,2,intro"])(
+    "rejects empty or partially invalid data before opening a write transaction", async content => {
+        const bytes = new TextEncoder().encode("videoID,cid,startTime,endTime,category\n" + content);
+        await expect(offlineSnapshotModule.importOfflineSnapshotBytes(bytes, "invalid.csv")).rejects.toThrow("Invalid snapshot rows");
+    }
+);
+
+test.each([200, 401, 403, 404])("a definitive response (%i) never revives offline segments", async status => {
+    const lookup = jest.spyOn(offlineSnapshotModule, "lookupOfflineSegments").mockResolvedValue([]);
+    global.fetch = jest.fn(async () => new Response("[]", { status })) as unknown as typeof fetch;
+    await getSegmentsBackground("BV1MAe8zYEch+31872453235" as never, true);
+    expect(lookup).not.toHaveBeenCalled();
+    lookup.mockRestore();
 });

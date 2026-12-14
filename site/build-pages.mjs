@@ -53,5 +53,5 @@ fs.copyFileSync(new URL("../docs/media/demo.mp4",import.meta.url),path.join(outp
 fs.writeFileSync(path.join(output,".nojekyll"),"");
 fs.writeFileSync(path.join(output,"404.html"),'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>页面未找到</title><p><a href="/">返回空降助手首页</a></p></html>');
 fs.writeFileSync(path.join(output,"README.md"),"# 空降助手 · 社区版网站\n\n这是官网的公开静态站点。站点源码与扩展维护在 [yingluom/BilibiliSponsorBlock](https://github.com/yingluom/BilibiliSponsorBlock) 的 site 目录。\n");
-console.log("Homepage, four languages, privacy, ten short links and original icon rendered.");
+console.log("Rendered localized site and", cloudflareRedirects.length, "redirects.");
 

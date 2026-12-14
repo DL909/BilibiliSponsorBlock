@@ -1,3 +1,4 @@
+import { promiseStorage } from "./utils/storage";
 import { uiMessage, initUiLocale, localeKey, parseUiLocale } from "./utils/uiLocale";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
@@ -38,7 +39,7 @@ import { getHash } from "./utils/hash";
 import { localizeHtmlPage } from "./utils/setup";
 import { applyFadeOut, clamp01 } from "./utils/soundFade";
 import {
-    attachCommunityIdentity, extractCommunityIdentity, readCommunityIdentity,
+    attachCommunityIdentity, extractCommunityIdentity, readCommunityIdentity, restoreBackup,
 } from "./utils/communityIdentity";
 
 import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/noticeAppearance";
@@ -50,6 +51,7 @@ import {
     exportOfflineSnapshotCsv,
     getOfflineSnapshotMeta,
     importOfflineSnapshotBytes,
+    MAX_SNAPSHOT_BYTES,
 } from "./requests/background/offlineSnapshot";
 
 let embed = false;
@@ -95,7 +97,7 @@ async function init() {
     select.addEventListener("change", async () => {
         select.disabled = true;
         try {
-            await chrome.storage.local.set({ [localeKey]: parseUiLocale(select.value) });
+            await promiseStorage().local.set({ [localeKey]: parseUiLocale(select.value) });
             location.reload();
         } catch {
             select.value = language;
@@ -116,7 +118,7 @@ async function init() {
     if (Config.config.skipEngineMode === "shadow") Config.config.skipEngineMode = "legacy";
     updateBehaviorMode();
     const navigationTools = document.querySelector<HTMLDetailsElement>("#navigation-tools");
-    const narrowScreen = window.matchMedia("(max-width: 640px)");
+    const narrowScreen = window.matchMedia("(max-width: 1040px)");
     navigationTools.open = !narrowScreen.matches;
     narrowScreen.addEventListener("change", (event) => { navigationTools.open = !event.matches; });
 
@@ -130,7 +132,6 @@ async function init() {
         }
 
         document.getElementById("options").classList.add("embed");
-        createStickyHeader();
     }
 
     if (!Config.configSyncListeners.includes(optionsConfigUpdateListener)) {
@@ -434,6 +435,7 @@ async function init() {
     const sections = document.querySelectorAll<HTMLButtonElement>("#navigation [data-for]");
     function selectSection(section: string) {
         const current = Array.from(sections).find((button) => button.dataset.for === section) ?? sections[0];
+        document.getElementById("options").scrollTop = 0;
         for (const button of sections) {
             const active = button === current;
             button.classList.toggle("selected", active);
@@ -445,14 +447,13 @@ async function init() {
     for (const button of sections) {
         button.addEventListener("click", () => {
             selectSection(button.dataset.for);
-            if (!embed) location.hash = button.dataset.for;
-            createStickyHeader();
+            if (!embed && location.hash.slice(1) !== button.dataset.for) {
+                history.pushState(null, "", "#" + button.dataset.for);
+            }
         });
     }
     window.addEventListener("hashchange", () => selectSection(location.hash.slice(1)));
     selectSection(location.hash.slice(1));
-
-    window.addEventListener("scroll", () => createStickyHeader());
 
     optionsContainer.classList.add("animated");
     const legacyEngineToggle = document.querySelector<HTMLInputElement>("#legacy-engine-enabled");
@@ -471,21 +472,6 @@ function updateBehaviorMode(): void {
     document.getElementById("legacy-notice-settings").classList.toggle("hidden", enabled);
     document.getElementById("skip-rules").classList.toggle("hidden", !enabled);
     document.getElementById("behavior").classList.toggle("rules-enabled", enabled);
-}
-
-function createStickyHeader() {
-    const container = document.getElementById("options-container");
-    const options = document.getElementById("options");
-
-    if (!embed && window.pageYOffset > 90 && (window.innerHeight <= 770 || window.innerWidth <= 1200)) {
-        if (!container.classList.contains("sticky")) {
-            options.style.marginTop = options.offsetTop.toString() + "px";
-            container.classList.add("sticky");
-        }
-    } else {
-        options.style.marginTop = "unset";
-        container.classList.remove("sticky");
-    }
 }
 
 /**
@@ -699,48 +685,37 @@ async function importCommunityIdentityToBackground(identity: Record<string, stri
  * @param option data-sync value
  * @param element main container div
  * @param value new text
- * @param callbackOnError function to run if confirmMessage was denied
  */
-async function setTextOption(option: string, element: HTMLElement, value: string, callbackOnError?: () => void) {
+async function setTextOption(option: string, element: HTMLElement, value: string) {
     const confirmMessage = element.getAttribute("data-confirm-message");
     const optionType = element.getAttribute("data-sync-type");
 
     if (confirmMessage === null || confirm(uiMessage(confirmMessage))) {
         // See if anything extra must be done
         switch (option) {
-            case "*":
+            case "*": {
+                const area = optionType === "local" ? promiseStorage().local : promiseStorage().sync;
+                let settings: Record<string, unknown>;
+                let identity: Record<string, string>;
                 try {
-                    const parsed = JSON.parse(value);
-                    // Both sync ("Config") and local ("OtherData") exports may carry
-                    // the community identity; await the background write before reloading.
-                    const extracted = extractCommunityIdentity(parsed);
-                    const newConfig = extracted.config;
-                    if (Object.keys(extracted.identity).length > 0) {
-                        const imported = await importCommunityIdentityToBackground(extracted.identity);
-                        if (!imported) {
-                            showMessage(uiMessage("incorrectlyFormattedOptions", "error"));
-                            return;
-                        }
-                    }
-                    for (const key in newConfig) {
-                        if (optionType === "local") {
-                            Config.local[key] = newConfig[key];
-                        } else {
-                            Config.config[key] = newConfig[key];
-                        }
-                    }
-
-                    setTimeout(() => window.location.reload(), 200);
-                } catch (e) {
-                    showMessage(uiMessage("incorrectlyFormattedOptions", "error"));
+                    const extracted = extractCommunityIdentity(JSON.parse(value));
+                    settings = optionType === "local" ? extracted.config : Config.syncStorageValues(extracted.config);
+                    identity = extracted.identity;
+                } catch {
+                    showMessage(uiMessage("incorrectlyFormattedOptions"), "error");
+                    return;
                 }
-
+                try {
+                    await restoreBackup(area, settings, () => importCommunityIdentityToBackground(identity));
+                    window.location.reload();
+                } catch {
+                    showMessage(uiMessage("backupRestoreFailed"), "error");
+                }
                 break;
+            }
             default:
                 Config.config[option] = value;
         }
-    } else {
-        if (typeof callbackOnError == "function") callbackOnError();
     }
 }
 
@@ -764,12 +739,12 @@ function uploadConfig(e: Event, element: HTMLElement) {
     const target = e.target as HTMLInputElement;
     if (target.files.length == 1) {
         const file = target.files[0];
+        target.value = "";
         const reader = new FileReader();
         reader.onload = function (ev) {
-            void setTextOption("*", element, ev.target.result as string, () => {
-                target.value = null;
-            });
+            void setTextOption("*", element, ev.target.result as string);
         };
+        reader.onerror = () => showMessage(uiMessage("backupRestoreFailed"), "error");
         reader.readAsText(file);
     }
 }
@@ -1495,25 +1470,24 @@ function setupOfflineSnapshotSection(): void {
     const clearBtn = document.getElementById("clearOfflineSnapshotBtn") as HTMLButtonElement | null;
     if (!statusEl || !fileInput || !importBtn || !exportBtn || !clearBtn) return;
 
-    const refreshMeta = async () => {
-        const meta = await getOfflineSnapshotMeta();
-        if (meta && meta.segmentCount > 0) {
-            statusEl.textContent = uiMessage("offlineSnapshotLoaded", [
-                meta.sourceName,
-                meta.segmentCount.toLocaleString(),
-                meta.videoCount.toLocaleString(),
-            ]);
-            exportBtn.disabled = false;
-            clearBtn.disabled = false;
-        } else {
-            statusEl.textContent = uiMessage("offlineSnapshotEmpty");
-            exportBtn.disabled = true;
-            clearBtn.disabled = true;
-        }
+    const setBusy = () => {
+        importBtn.disabled = exportBtn.disabled = clearBtn.disabled = true;
+        fileInput.disabled = true;
+        statusEl.setAttribute("aria-busy", "true");
     };
 
-    void refreshMeta();
+    const refreshMeta = async () => {
+        const meta = await getOfflineSnapshotMeta();
+        statusEl.textContent = meta?.segmentCount ? uiMessage("offlineSnapshotLoaded", [
+            meta.sourceName, meta.segmentCount.toLocaleString(), meta.videoCount.toLocaleString(),
+        ]) : uiMessage("offlineSnapshotEmpty");
+        importBtn.disabled = fileInput.disabled = false;
+        exportBtn.disabled = clearBtn.disabled = !meta?.segmentCount;
+        statusEl.setAttribute("aria-busy", "false");
+    };
 
+    setBusy();
+    void refreshMeta();
     importBtn.addEventListener("click", () => {
         fileInput.value = "";
         fileInput.click();
@@ -1521,50 +1495,61 @@ function setupOfflineSnapshotSection(): void {
 
     fileInput.addEventListener("change", async () => {
         const file = fileInput.files?.[0];
-        if (!file) return;
-        importBtn.disabled = true;
+        if (!file || importBtn.disabled) return;
+        setBusy();
         statusEl.textContent = uiMessage("offlineSnapshotImporting");
         try {
+            if (!file.size || file.size > MAX_SNAPSHOT_BYTES) throw new Error("Invalid snapshot size");
             const bytes = new Uint8Array(await file.arrayBuffer());
             const meta = await importOfflineSnapshotBytes(bytes, file.name, (done, total) => {
-                const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
-                statusEl.textContent = `${uiMessage("offlineSnapshotImporting")} ${pct}% (${done.toLocaleString()} / ${total.toLocaleString()})`;
+                const pct = Math.min(99, Math.floor((done / total) * 100));
+                statusEl.textContent = uiMessage("offlineSnapshotImporting") + " " + pct + "%";
             });
-            showMessage(
-                uiMessage("offlineSnapshotImported", [
-                    meta.segmentCount.toLocaleString(),
-                    meta.videoCount.toLocaleString(),
-                ]),
-                "success"
-            );
+            showMessage(uiMessage("offlineSnapshotImported", [
+                meta.segmentCount.toLocaleString(), meta.videoCount.toLocaleString(),
+            ]), "success");
         } catch (error) {
-            const detail = error instanceof Error ? error.message : String(error);
-            showMessage(uiMessage("offlineSnapshotImportFailed", [detail]), "error");
+            showMessage(uiMessage(error instanceof DOMException ? "offlineSnapshotOperationFailed" : "offlineSnapshotInvalid"), "error");
         } finally {
-            importBtn.disabled = false;
+            fileInput.value = "";
             await refreshMeta();
         }
     });
 
     exportBtn.addEventListener("click", async () => {
-        const result = await exportOfflineSnapshotCsv();
-        if (!result) {
-            showMessage(uiMessage("offlineSnapshotExportEmpty"), "warning");
-            return;
+        if (exportBtn.disabled) return;
+        setBusy();
+        try {
+            const result = await exportOfflineSnapshotCsv();
+            if (!result) {
+                showMessage(uiMessage("offlineSnapshotExportEmpty"), "warning");
+                return;
+            }
+            const blob = new Blob([result.csv], { type: "text/csv;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `bsb-offline-snapshot-${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch {
+            showMessage(uiMessage("offlineSnapshotOperationFailed"), "error");
+        } finally {
+            await refreshMeta();
         }
-        const blob = new Blob([result.csv], { type: "text/csv;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `bsb-offline-snapshot-${new Date().toISOString().slice(0, 10)}.csv`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     clearBtn.addEventListener("click", async () => {
-        await clearOfflineSnapshot();
-        showMessage(uiMessage("offlineSnapshotCleared"), "success");
-        await refreshMeta();
+        if (clearBtn.disabled || !confirm(uiMessage("offlineSnapshotConfirmClear"))) return;
+        setBusy();
+        try {
+            await clearOfflineSnapshot();
+            showMessage(uiMessage("offlineSnapshotCleared"), "success");
+        } catch {
+            showMessage(uiMessage("offlineSnapshotOperationFailed"), "error");
+        } finally {
+            await refreshMeta();
+        }
     });
 }
 

@@ -1,3 +1,4 @@
+import { healthHistory, recordHealth } from "./health.mjs";
 import { overview } from "./overview.mjs";
 import { normalizeNickname } from './nicknames.mjs';
 import {leaderboard} from './rank.mjs';
@@ -28,15 +29,13 @@ const out=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{
  'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'content-type',
  'cache-control':'no-store',link:'<https://creativecommons.org/licenses/by-nc-sa/4.0/>; rel="license"'}});
 const edgeCache=()=>typeof caches!=="undefined"&&caches.default?caches.default:null;
-async function purgeLeaderboardCache(origin){
- const c=edgeCache(); if(!c)return;
- await Promise.all([
-  origin+pathPrefix+'/api/communityStats',
-  origin+'/stats?sort=saved',
-  origin+'/stats?sort=submissions',
-  origin+'/stats?sort=skips',
-  origin+'/stats?sort=default',
- ].map(u=>c.delete(new Request(u))));
+const rankSorts = ["submissions", "ms", "votes", "skips", "ports"];
+async function purgeLeaderboardCache(origin) {
+ const cache = edgeCache();
+ if (!cache) return;
+ const urls = [origin + pathPrefix + "/api/communityStats", ...rankSorts.map(sort => origin + "/stats?sort=" + sort)];
+ // A failed eviction must not turn a committed submission into a failed request.
+ await Promise.allSettled(urls.map(url => cache.delete(new Request(url))));
 }
 const failure=(s,error)=>out({error},s);
 async function readJSON(request){
@@ -78,12 +77,24 @@ async function getSegments(db,bv,cid){
    return [{videoID:bv,startTime:r.startTime,endTime:r.endTime,category,actionType:r.action,UUID}];
  });
 }
-export default {
- async fetch(request,env) {
+const service = {
+ async scheduled(event, env) {
+  // Exercise the same read handlers without making a recursive request to this Worker.
+  await recordHealth(env.SEGMENTS, event.scheduledTime, path =>
+   handleRequest(new Request("https://service-check.invalid/community/api/" + path), env, true));
+ },
+ fetch(request, env) { return handleRequest(request, env); },
+};
+
+async function handleRequest(request, env, selfCheck = false) {
   const url=new URL(request.url);
   if(request.method==='GET' && url.pathname==='/stats'){
-   const sortParam=['saved','submissions','skips'].includes(url.searchParams.get('sort'))?url.searchParams.get('sort'):'default';
-   const c=edgeCache(), key=c?new Request(url.origin+'/stats?sort='+sortParam):null;
+   const sort = url.searchParams.get("sort") || "submissions";
+   // Cache only unfiltered first pages. Filters and pagination change the rendered rows.
+   const cacheable = rankSorts.includes(sort) && !url.searchParams.get("category")
+    && (url.searchParams.get("page") ?? "1") === "1";
+   const c = cacheable ? edgeCache() : null;
+   const key = c ? new Request(url.origin + "/stats?sort=" + sort) : null;
    if(key){const hit=await c.match(key);if(hit)return hit;}
    const response=await leaderboard(url,env.SEGMENTS);
    if(key && response.ok){
@@ -100,6 +111,7 @@ export default {
   const path=url.pathname.slice(pathPrefix.length);
   if(!env.SEGMENTS || env.COMMUNITY_ENABLED!=='true')return failure(503,'community_disabled');
   const db=env.SEGMENTS;
+  if(request.method==='GET'&&path==='/api/healthHistory')return out(await healthHistory(db));
   if(request.method==='GET'&&path==='/api/ready')return out({ready:true,readOnly:false});
   if(request.method==='GET'&&path==='/license')return readonly.fetch(new Request(new URL('/license',request.url)),env);
   if(request.method==='GET'&&path==='/api/segments'){
@@ -113,7 +125,7 @@ export default {
    }return out(list);
   }
   if(request.method==='GET'&&path==='/api/overview'){
-    const c=edgeCache(), key=c?new Request(url.origin+pathPrefix+'/api/overview'):null;
+    const c=selfCheck === true ? null : edgeCache(), key=c?new Request(url.origin+pathPrefix+'/api/overview'):null;
     if(key){const cached=await c.match(key);if(cached)return cached;}
     const response=out(await overview(db));
     if(key){
@@ -187,6 +199,7 @@ export default {
     const UUID=crypto.randomUUID(),prefix=(await digest(bvID)).slice(0,4);
     const result=await db.prepare("INSERT INTO page_ports(bv,cid,yt,uuid,actor,prefix,duration,spans) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(bv,cid,yt) DO NOTHING RETURNING uuid").bind(bvID,cid,ytbID,UUID,actor,prefix,dur,JSON.stringify(usable.map(x=>[x.segment[0],x.segment[1],x.videoDuration]))).first();
     if(!result)return failure(409,'已绑定相同来源，不重复计数');
+    await purgeLeaderboardCache(url.origin);
     return out({bvID,cid,ytbID,UUID,votes:0,locked:false});
    }catch(e){console.warn('binding validation',e.name,e.message);return failure(503,'暂时无法核实视频来源或保存绑定，未添加片段，请稍后再试。');}
   }
@@ -225,9 +238,8 @@ export default {
   const kind=quality?'quality':'category',choice=quality||category;
   if(!await takeBudget(db,actor))return failure(429,'daily_capacity');
   const saved=await db.prepare('INSERT INTO community_votes VALUES (?,?,?,?,?,?) ON CONFLICT DO UPDATE SET choice=excluded.choice WHERE choice<>excluded.choice RETURNING choice').bind(target[0],target[1],p.UUID,actor,kind,choice).first();
+  if(saved)await purgeLeaderboardCache(url.origin);
   return saved?out({ok:true}):failure(405,'duplicate_vote');
  }
-};
 
-
-
+export default service;

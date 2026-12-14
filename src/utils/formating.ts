@@ -51,6 +51,12 @@ export function getFormattedTime(seconds: number, precise?: boolean): string | n
  * @returns {string} errorMessage
  */
 export function getErrorMessage(statusCode: number, responseText: string): string {
+    if (statusCode === 0) {
+        if (responseText === "COMMUNITY_STORAGE_UNAVAILABLE") return uiMessage("communityStorageUnavailable");
+        if (responseText === "COMMUNITY_TIMEOUT") return uiMessage("communityTimeout");
+        if (responseText === "COMMUNITY_UNREACHABLE") return uiMessage("communityUnreachable");
+    }
+    if (statusCode === 429) return uiMessage("segmentRateLimited");
     if (statusCode === 403 && responseText === `${FIREFOX_DATA_PERMISSION_PREFIX}authenticationInfo`) {
         return uiMessage("firefoxContributionPermissionRequired");
     }
@@ -67,10 +73,8 @@ export function getErrorMessage(statusCode: number, responseText: string): strin
             uiMessage(statusCode + "") + " " + uiMessage("errorCode") + statusCode + postFix
         );
     } else if (statusCode >= 500 && statusCode <= 599) {
-        // 503 == 502
-        if (statusCode == 503) statusCode = 502;
         return (
-            uiMessage(statusCode + "") +
+            uiMessage("communityServerError") +
             " " +
             uiMessage("errorCode") +
             statusCode +

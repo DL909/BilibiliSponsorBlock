@@ -49,6 +49,14 @@ beforeEach(() => {
     mockPermissions.request.mockReset();
 });
 
+test("local failures and HTTP errors remain distinguishable", () => {
+    expect(getErrorMessage(0, "COMMUNITY_STORAGE_UNAVAILABLE")).toBe("msg:communityStorageUnavailable");
+    expect(getErrorMessage(0, "COMMUNITY_TIMEOUT")).toBe("msg:communityTimeout");
+    expect(getErrorMessage(0, "COMMUNITY_UNREACHABLE")).toBe("msg:communityUnreachable");
+    expect(getErrorMessage(503, "")).toContain("503");
+    expect(getErrorMessage(503, "")).not.toContain("502");
+});
+
 test("non-Firefox browsers always have data permissions", async () => {
     mockIsFirefox = false;
     expect(await hasFirefoxDataPermission("authenticationInfo")).toBe(true);

@@ -33,8 +33,9 @@ class BuildManifest {
         this.options = options;
     }
 
-    apply() {
-        const distFolder = path.resolve(__dirname, "../dist/");
+    apply(compiler) {
+        // Keep the manifest beside copied assets when a build overrides --output-path.
+        const distFolder = path.resolve(compiler.options.output.path, "..");
         const distManifestFile = path.resolve(distFolder, "manifest.json");
         const manifest = JSON.parse(JSON.stringify(baseManifest));
 

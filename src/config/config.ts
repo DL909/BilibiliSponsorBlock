@@ -193,7 +193,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     }
 
     syncStorageValues(values: Partial<T>): Record<string, unknown> {
-        return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, this.serializeSyncValue(key, value)]));
+        return Object.fromEntries(Object.entries(values).map(([key, value]) => [
+            key, this.serializeSyncValue(key, this.normalizeSyncValue(key, value)),
+        ]));
     }
 
     forceLocalUpdate(prop: string): void {

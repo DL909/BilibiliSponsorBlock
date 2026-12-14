@@ -12,7 +12,7 @@
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Chrome%20%E5%95%86%E5%BA%97-%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85-215e50?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome 应用商店" /></a>
   <a href="https://bsbc.pages.dev/fx"><img src="https://img.shields.io/badge/Firefox%20AMO-%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 附加组件商店" /></a>
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Microsoft%20Edge-%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85-0078D7?style=flat-square&logo=microsoftedge&logoColor=white" alt="Microsoft Edge" /></a>
-  <a href="https://bsbc.pages.dev/r"><img src="https://img.shields.io/badge/%E7%A6%BB%E7%BA%BF%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="离线安装包" /></a>
+  <a href="https://yingluom.github.io/r/"><img src="https://img.shields.io/badge/%E7%A6%BB%E7%BA%BF%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="离线安装包" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-486159?style=flat-square" alt="GPL-3.0" /></a>
 </p>
 
@@ -21,12 +21,12 @@
 </p>
 
 <p align="center">
-  <a href="https://bsbc.pages.dev/">官网</a> ·
+  <a href="https://yingluom.github.io/">官网</a> ·
   <a href="https://bsbc.pages.dev/v">试播视频</a> ·
-  <a href="https://bsbc.pages.dev/c/">社区数据</a> ·
+  <a href="https://yingluom.github.io/c/">社区数据</a> ·
   <a href="https://bsbc.pages.dev/s">贡献排行</a> ·
-  <a href="https://bsbc.pages.dev/n/">节点测速</a> ·
-  <a href="https://bsbc.pages.dev/u/">服务状态</a> ·
+  <a href="https://yingluom.github.io/n/">节点测速</a> ·
+  <a href="https://yingluom.github.io/u/">服务状态</a> ·
   <a href="https://bsbc.pages.dev/f">反馈问题</a>
 </p>
 
@@ -64,13 +64,16 @@
 
 ## 3. 节点测速与本地镜像
 
+- 在「设置 → 实验功能 → 缓存管理」导入[匿名快照][archive]（389,978 条）。断网或限流时自动使用。在线查询明确返回空列表时，按线上结果处理。
 - **节点测速与批量导入**：在[测速页][speedtest]实测延迟，或在「设置 → 其他 → 服务器节点」粘贴多行 URL / `.json` 清单批量导入并一键切换。
-- **本地 / NAS 只读镜像**：下载[匿名标注快照][archive]并在仓库根目录运行 `python scripts/local_mirror.py "public-skip-segments-2026-11-22.zip"`；局域网共享加 `--host 0.0.0.0 --port 8765`，在首选服务器填入 `http://<局域网IP>:8765/readonly`。详见[本机镜像说明][mirror]。
+- **本地 / NAS 只读镜像**：下载[匿名标注快照][archive]并在仓库根目录运行 `python scripts/local_mirror.py "public-skip-segments-2026-12-12.zip"`；局域网共享加 `--host 0.0.0.0 --port 8765`，在首选服务器填入 `http://<局域网IP>:8765/readonly`。详见[本机镜像说明][mirror]。
 
 ---
 
 ## 4. 常见问题与隐私
 
+- **Firefox 提交失败**。403 时先在弹窗启用社区贡献。旧版即使授权也可能误报 502，升级到 1.0.7.3 或更新版本后刷新视频页再试。
+- **请勿分享设置备份**。备份可包含社区身份和本地昵称。需要共享标注时，只分享匿名数据包。
 - **覆盖 ZIP 后版本号没变**：核对 `chrome://extensions`「详细信息」中的加载目录，确保新文件直接覆盖含 `manifest.json` 的那一层。
 - **换设备保留设置与代号**：在「设置 → 备份/恢复」导出主配置文件（含社区身份与昵称），到新设备导入即可。
 - **隐私说明**：查询仅传 BV 号和分 P；本地 UP 主规则与断网 1 小时分 P 缓存不上报；跳过计数仅发片段编号且可在设置关闭。详见[隐私说明][privacy]。
@@ -90,12 +93,12 @@ npm ci && npm run build:chrome && npm test
 
 [ch]: https://bsbc.pages.dev/ch
 [fx]: https://bsbc.pages.dev/fx
-[release]: https://bsbc.pages.dev/r
-[chrome]: https://bsbc.pages.dev/d
+[release]: https://github.com/yingluom/BilibiliSponsorBlock/releases
+[chrome]: https://yingluom.github.io/d/
 [demo]: https://bsbc.pages.dev/v
-[demo-mp4]: https://bsbc.pages.dev/demo.mp4
-[speedtest]: https://bsbc.pages.dev/n/
-[archive]: https://bsbc.pages.dev/a
+[demo-mp4]: https://yingluom.github.io/demo.mp4
+[speedtest]: https://yingluom.github.io/n/
+[archive]: https://github.com/yingluom/BilibiliSponsorBlock/releases/tag/data-2026-12-12
 [mirror]: https://bsbc.pages.dev/m
 [compat]: https://bsbc.pages.dev/k
-[privacy]: https://bsbc.pages.dev/p
+[privacy]: https://yingluom.github.io/p/

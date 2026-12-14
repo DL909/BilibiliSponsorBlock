@@ -8,7 +8,7 @@ const nameKey = "communityLocalName:https://backup.example/community";
 const token = "123e4567-e89b-42d3-a456-426614174000";
 const specialName = "测试 & 用户 + #1";
 
-test("exports and restores community identity through both primary sync settings and local data backups", async ({
+test("@local-server exports and restores community identity through both primary sync settings and local data backups", async ({
     extensionId, extensionPage, extensionContext, extensionServiceWorker,
 }, testInfo) => {
     await extensionServiceWorker.evaluate(async ({ tokenKey, defaultNameKey, nameKey, token, specialName }) => {

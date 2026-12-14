@@ -1,5 +1,7 @@
+import { promiseStorage } from "../utils/storage";
 import * as CompileConfig from "../../config.json";
 import Config from "../config";
+import { validateBatchServerUrl } from "../config/serverImport";
 import { getEffectiveServers } from "../config/serverPreferences";
 import { SERVER_ROUTER_STORAGE_KEY } from "../config/serverConfig";
 import { readResponseText } from "./readResponseText";
@@ -92,44 +94,70 @@ export async function getReadOnlyServerAddress(): Promise<string | null> {
     try {
         const url = new URL(address);
         if (!(url.pathname.endsWith("/readonly") || url.pathname.endsWith("/community")) || url.username || url.password || url.search || url.hash) return null;
-        if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "127.0.0.1")) return null;
+        if (url.protocol !== "https:") {
+            // Plain HTTP on a private network is only for a user-selected read-only mirror.
+            const localCommunity = url.protocol === "http:" && url.hostname === "127.0.0.1";
+            if (!localCommunity && !(url.pathname.endsWith("/readonly") && validateBatchServerUrl(address))) return null;
+        }
         return address;
     } catch {
         return null;
     }
 }
 
-const tokens = new Map<string,Promise<string>>();
+const tokens = new Map<string, string>();
+let identityWrites = Promise.resolve();
 
-// Applies an imported community identity (from a settings export): writes the
-// keys and drops cached token promises so the imported token is used right
-// away instead of after the next service-worker restart.
+// Keep token creation, renames and imports in order. Never hold the queue during a network request.
+function withIdentityStorage<T>(operation: () => Promise<T>): Promise<T> {
+    const result = identityWrites.then(operation);
+    identityWrites = result.then(() => undefined, () => undefined);
+    return result;
+}
+
 export async function importCommunityIdentity(input: unknown): Promise<boolean> {
     const identity = validateCommunityIdentity(input);
     if (Object.keys(identity).length === 0) return false;
-    const existing = await chrome.storage.local.get(null);
-    const staleKeys = Object.keys(existing ?? {}).filter(
-        (key) => isCommunityIdentityKey(key) && !Object.prototype.hasOwnProperty.call(identity, key)
-    );
-    if (staleKeys.length > 0 && typeof chrome.storage.local.remove === "function") {
-        await chrome.storage.local.remove(staleKeys);
-    }
-    await chrome.storage.local.set(identity);
-    tokens.clear();
-    return true;
+    return withIdentityStorage(async () => {
+        const existing = await promiseStorage().local.get(null);
+        const staleKeys = Object.keys(existing).filter(
+            (key) => isCommunityIdentityKey(key) && !Object.prototype.hasOwnProperty.call(identity, key)
+        );
+
+        // A quota error must leave the existing token and display names intact.
+        await promiseStorage().local.set(identity);
+        tokens.clear();
+        if (staleKeys.length) {
+            try {
+                await promiseStorage().local.remove(staleKeys);
+            } catch (error) {
+                const previous = Object.fromEntries(Object.entries(existing).filter(([key]) => isCommunityIdentityKey(key)));
+                const added = Object.keys(identity).filter(key => !Object.prototype.hasOwnProperty.call(previous, key));
+                await promiseStorage().local.set(previous);
+                if (added.length) await promiseStorage().local.remove(added);
+                throw error;
+            }
+        }
+        return true;
+    });
 }
 
 function getCommunityToken(base: string): Promise<string> {
-    if(tokens.has(base)) return tokens.get(base)!;
-    const pending = (async () => {
-        const key = base === "https://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev/community" ? "bsbCommunityInstallToken" : "bsbCommunityInstallToken:" + base;
-        const result = await chrome.storage.local.get(key);
-        if (typeof result[key] === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(result[key])) return result[key];
-        const token = crypto.randomUUID();
-        await chrome.storage.local.set({ [key]: token });
+    return withIdentityStorage(async () => {
+        const cached = tokens.get(base);
+        if (cached) return cached;
+        const key = base === "https://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev/community"
+            ? "bsbCommunityInstallToken" : "bsbCommunityInstallToken:" + base;
+        const stored = await promiseStorage().local.get(key);
+        if (!stored) throw new Error("Storage unavailable");
+        let token = validateCommunityIdentity(stored)[key];
+        if (!token) {
+            token = crypto.randomUUID();
+            await promiseStorage().local.set({ [key]: token });
+        }
+        tokens.set(base, token);
         return token;
-    })().catch(error => { tokens.delete(base); throw error; });
-    tokens.set(base,pending); return pending;
+    });
 }
 
 async function forwardCommunityRequest(base: string, type: string, endpoint: string, payload: Record<string, unknown>): Promise<FetchResponse> {
@@ -141,13 +169,13 @@ async function forwardCommunityRequest(base: string, type: string, endpoint: str
         if (!data.ok) return data;
         const info = JSON.parse(data.responseText);
         const key = "communityLocalName:"+base;
-        const names = await chrome.storage.local.get(key);
+        const names = await promiseStorage().local.get(key);
         return {...data,responseText:JSON.stringify({userName:names[key] || info.userName,viewCount:info.lifetime.skips,minutesSaved:info.lifetime.savedMs/60000,segmentCount:info.lifetime.submissions,vip:false,permissions:{}})};
     }
     if (route === "/api/setUsername" && type === "POST") {
         const name = new URLSearchParams(query).get("username");
         if (!name || name.length>128) return {status:400,ok:false,responseText:"invalid name"};
-        await chrome.storage.local.set({["communityLocalName:"+base]:name});
+        await withIdentityStorage(() => promiseStorage().local.set({ ["communityLocalName:" + base]: name }));
         return {status:200,ok:true,responseText:""};
     }
     const personal = type === "GET" && route === "/api/contributionStats";
@@ -165,8 +193,15 @@ async function forwardCommunityRequest(base: string, type: string, endpoint: str
     if (nickname && payload.operation === "publish" && !await hasFirefoxDataPermission("personallyIdentifyingInfo")) {
         return { status: 403, ok: false, responseText: `${FIREFOX_DATA_PERMISSION_PREFIX}personallyIdentifyingInfo` };
     }
+    let token: string | undefined;
+    if (needsToken) {
+        try {
+            token = await getCommunityToken(base);
+        } catch {
+            return { responseText: "COMMUNITY_STORAGE_UNAVAILABLE", status: 0, ok: false };
+        }
+    }
     try {
-        const token = needsToken ? await getCommunityToken(base) : undefined;
         let body: Record<string, unknown> | undefined;
         if (personal) body = {token, year: payload.year, ...(payload.fields === "calendar" ? {fields:"calendar"} : {})};
         else if (nickname) body = {token,operation:payload.operation,...(payload.operation==="publish"?{nickname:payload.nickname}:{})};
@@ -189,8 +224,9 @@ async function forwardCommunityRequest(base: string, type: string, endpoint: str
         let responseText = await readResponseText(result, personal ? 128 * 1024 : 32 * 1024);
         if (personal && result.ok) responseText = JSON.stringify({...JSON.parse(responseText), publicUserID:payload.publicUserID});
         return { responseText, status: result.status, ok: result.ok };
-    } catch {
-        return { responseText: "", status: 502, ok: false };
+    } catch (error) {
+        const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+        return { responseText: timedOut ? "COMMUNITY_TIMEOUT" : "COMMUNITY_UNREACHABLE", status: 0, ok: false };
     }
 }
 

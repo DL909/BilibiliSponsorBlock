@@ -22,7 +22,8 @@ const edgeLanguages = [
     "sv",
     "tr",
     "uk",
-    "zh_CN"
+    "zh_CN",
+    "zh_TW"
 ];
 
 
@@ -68,6 +69,12 @@ module.exports = env => {
          * @param {webpack.Compiler} compiler
          */
         apply(compiler) {
+            const output = compiler.options.output.path;
+            const built = path.join(__dirname, '../dist/js/document.js');
+            compiler.hooks.afterEmit.tapPromise("DocumentScriptCompiler", async () => {
+                const target = path.join(output, 'document.js');
+                if (target !== built) await fs.promises.copyFile(built, target);
+            });
             compiler.hooks.beforeCompile.tapAsync({ name: 'DocumentScriptCompiler' }, (compiler, callback) => {
                 if (env.WEBPACK_WATCH) {
                     let first = true;
@@ -143,6 +150,11 @@ module.exports = env => {
             // exclude locale files in moment
             new CopyPlugin({
                 patterns: [
+                    ...['LICENSE', 'LICENSE-APPSTORE.txt', 'COMMUNITY-NOTICE.txt'].map(name => ({
+                        from: name,
+                        to: '../' + name,
+                        toType: 'file',
+                    })),
                     {
                         from: '.',
                         to: '../',
@@ -153,7 +165,7 @@ module.exports = env => {
                         filter: async (path) => {
                             if (path.match(/(\/|\\)_locales(\/|\\).+/)) {
                                 if (env.browser.toLowerCase() === "edge"
-                                    && !edgeLanguages.includes(path.match(/(?<=\/_locales\/)[^/]+(?=\/[^/]+$)/)[0])) {
+                                    && !edgeLanguages.includes(path.split(/[\\/]/).slice(-2)[0])) {
                                     return false;
                                 }
 

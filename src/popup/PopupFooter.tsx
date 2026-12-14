@@ -49,11 +49,11 @@ class PopupFooter extends React.Component<PopupFooterProps, PopupFooterState> {
                 <button type="button" onClick={() => chrome.runtime.sendMessage({ message: "openHelp" })}>
                     {uiMessage("help")}
                 </button>
-                <a href="https://bsbc.pages.dev/" target="_blank" rel="noopener noreferrer">
+                <a className="sbWebsite" href="https://yingluom.github.io/" target="_blank" rel="noopener noreferrer">
                     {uiMessage("website")}
                 </a>
                 {showDonationLink() && (
-                    <a href="https://bsbc.pages.dev/f" target="_blank" rel="noopener noreferrer">
+                    <a className="sbFeedback" href="https://bsbc.pages.dev/f" target="_blank" rel="noopener noreferrer">
                         {uiMessage("communityFeedback")}
                     </a>
                 )}
@@ -66,10 +66,10 @@ class PopupFooter extends React.Component<PopupFooterProps, PopupFooterState> {
                         <a href="https://bsbc.pages.dev/g" target="_blank" rel="noopener noreferrer">
                             {uiMessage("projectRepo")}
                         </a>
-                        <a href="https://bsbc.pages.dev/u" target="_blank" rel="noopener noreferrer">
+                        <a href="https://yingluom.github.io/u/" target="_blank" rel="noopener noreferrer">
                             {uiMessage("serverStatus")}
                         </a>
-                        <a href="https://bsbc.pages.dev/n/" target="_blank" rel="noopener noreferrer">
+                        <a href="https://yingluom.github.io/n/" target="_blank" rel="noopener noreferrer">
                             {uiMessage("nodeSpeedtestPage")}
                         </a>
                         <button

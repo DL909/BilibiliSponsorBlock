@@ -72,7 +72,7 @@
 				<div id="createdBy" class="titleBar">
 					<nav class="page-links" aria-label="__MSG_pageNavigation__">
 						<a href="../contributions/index.html">__MSG_myContributions__</a>
-						<a href="https://bsbc.pages.dev/" target="_blank" rel="noopener noreferrer">__MSG_website__ <span aria-hidden="true">↗</span></a>
+						<a href="https://yingluom.github.io/" target="_blank" rel="noopener noreferrer">__MSG_website__ <span aria-hidden="true">↗</span></a>
 					</nav>
 					<div>
 						<a href="https://bsbc.pages.dev/g">__MSG_communityMaintainedBy__</a> · <a href="https://github.com/hanydd/BilibiliSponsorBlock">__MSG_upstreamCredit__</a>
@@ -925,7 +925,7 @@
                             <p>__MSG_nodeCompareHint__</p>
                             <div class="server-comparison-actions">
                                 <button class="server-node-action" id="compareServerNodes" type="button">__MSG_nodeCompareStart__</button>
-                                <a class="server-node-action" href="https://bsbc.pages.dev/n/" target="_blank" rel="noopener noreferrer">__MSG_nodeSpeedtestPage__ ↗</a>
+                                <a class="server-node-action" href="https://yingluom.github.io/n/" target="_blank" rel="noopener noreferrer">__MSG_nodeSpeedtestPage__ ↗</a>
                             </div>
                             <ol id="nodeTimingResults" aria-live="polite" style="overflow-wrap:anywhere"></ol>
                         </details>
@@ -1091,20 +1091,18 @@
 					</table>
 
 					<div style="margin-top: 15px;">
-						<div class="option-button inline" id="refreshCacheStats" style="margin-right: 10px;">
-							__MSG_refreshCacheStats__</div>
-						<div class="option-button inline" id="clearAllCache" data-confirm-message="confirmClearAllCache"
-							style="background-color: #d73a49;">__MSG_clearAllCache__</div>
-						<div class="small-description">__MSG_cacheManagementDescription__</div>
+						<button type="button" class="option-button inline" id="refreshCacheStats">__MSG_refreshCacheStats__</button>
+                        <button type="button" class="option-button inline" id="clearAllCache" data-confirm-message="confirmClearAllCache">__MSG_clearAllCache__</button>
+                        <div class="small-description">__MSG_cacheManagementDescription__</div>
 					</div>
 				</div>
 
 				<div id="offlineSnapshotSection" class="offline-snapshot-box">
 					<h3>__MSG_offlineSnapshotTitle__</h3>
 					<div class="small-description">__MSG_offlineSnapshotDescription__</div>
-					<div id="offlineSnapshotStatus" class="offline-snapshot-status">__MSG_offlineSnapshotEmpty__</div>
+					<div id="offlineSnapshotStatus" role="status" class="offline-snapshot-status">__MSG_offlineSnapshotEmpty__</div>
 					<div class="offline-snapshot-actions">
-						<a class="option-button inline" id="downloadOfflineSnapshotLink" href="https://bsbc.pages.dev/a"
+						<a class="option-button inline" id="downloadOfflineSnapshotLink" href="https://github.com/yingluom/BilibiliSponsorBlock/releases/tag/data-2026-12-12"
 							target="_blank" rel="noopener noreferrer">__MSG_offlineSnapshotDownload__</a>
 						<button type="button" class="option-button inline" id="importOfflineSnapshotBtn">__MSG_offlineSnapshotImport__</button>
 						<button type="button" class="option-button inline" id="exportOfflineSnapshotBtn">__MSG_offlineSnapshotExport__</button>

@@ -36,6 +36,13 @@
     "firefoxCommunityPrivacy": {"message": "Allow a random contributor token to be sent to the selected server when you vote, submit segments or view your contributions."},
     "firefoxContributionPermissionRequired": {"message": "Firefox optional community contribution permission is not enabled yet. Click \"Enable community contributions\" in the extension popup or Settings, grant permission, and retry."},
     "firefoxNicknamePermissionRequired": {"message": "Firefox optional public nickname permission is required. Click Publish on the contribution page and approve the permission prompt."},
+    "communityStorageUnavailable": { "message": "Cannot access your local community identity. Check extension storage and permissions, then try again." },
+    "communityTimeout": { "message": "Request timed out. Refresh the segment list before trying again." },
+    "communityUnreachable": { "message": "No valid response. Check your connection and server settings, then refresh to verify the result." },
+    "communityServerError": { "message": "The service could not process this request." },
+    "offlineSnapshotConfirmClear": { "message": "Clear offline segments on this device? Settings and contributions will be kept." },
+    "offlineSnapshotOperationFailed": { "message": "Operation failed. Check available storage and try again." },
+    "offlineSnapshotInvalid": { "message": "The file is empty, damaged or invalid. Your previous data is unchanged." },
     "offlineSnapshotTitle": { "message": "Offline Snapshot Pack (Fallback)" },
     "offlineSnapshotDescription": { "message": "Download the anonymous historical archive (~6.5 MB ZIP or CSV) from GitHub Releases and import it into local IndexedDB. Automatically used when the server is unreachable or rate-limited; exportable anytime." },
     "offlineSnapshotEmpty": { "message": "No offline snapshot pack imported yet." },
@@ -876,16 +883,19 @@
         "message": "从文件加载"
     },
     "whatExportOptions": {
-        "message": "这是您所有设置的 JSON 格式。它包含了您的私人用户 ID ，所以您一定要谨慎的保管它。"
+        "message": "Settings and local data backups include your community identity and local nickname. Keep the files and copied text private."
     },
     "setOptions": {
         "message": "设定选项"
     },
     "exportOptionsWarning": {
-        "message": "警告：更改选项是永久性的且可能破坏您安装的东西。您确定要这么做吗？请确保已备份旧文件以防万一。"
+        "message": "Importing replaces the corresponding settings and any community identity and nicknames included in the backup. Continue?"
+    },
+    "backupRestoreFailed": {
+        "message": "Could not restore the backup. Check browser storage and try again."
     },
     "incorrectlyFormattedOptions": {
-        "message": "此 JSON 格式不正确。您的选项尚未更改。"
+        "message": "Invalid backup format or community identity. Check the file and try again."
     },
     "confirmNoticeTitle": {
         "message": "提交片段"

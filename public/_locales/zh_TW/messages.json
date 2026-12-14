@@ -36,6 +36,13 @@
     "firefoxCommunityPrivacy": {"message": "投票、提交標記或檢視個人貢獻時，允許向所選伺服器傳送隨機產生的貢獻者權杖。"},
     "firefoxContributionPermissionRequired": {"message": "尚未開啟 Firefox 可選社群貢獻權限，暫時無法提交標記或投票。請點擊擴充功能彈窗或設定頁中的「啟用社群貢獻」授權後再試。"},
     "firefoxNicknamePermissionRequired": {"message": "尚未開啟 Firefox 可選公開暱稱權限，請在貢獻頁點擊發布並允許權限後再試。"},
+    "communityStorageUnavailable": { "message": "無法讀寫本機的社群身分。請檢查擴充功能的儲存空間和權限後重試。" },
+    "communityTimeout": { "message": "連線逾時。請重新整理片段清單，確認結果後再試。" },
+    "communityUnreachable": { "message": "未收到有效回應。請檢查網路和節點設定，重新整理後確認結果。" },
+    "communityServerError": { "message": "伺服器暫時無法處理請求。" },
+    "offlineSnapshotConfirmClear": { "message": "清除此裝置上的離線標註？設定與貢獻紀錄會保留。" },
+    "offlineSnapshotOperationFailed": { "message": "操作未完成。請檢查本機儲存空間後再試。" },
+    "offlineSnapshotInvalid": { "message": "資料包為空白、已損壞或格式錯誤。原有資料已保留。" },
     "offlineSnapshotTitle": { "message": "離線標記資料包（容災備援）" },
     "offlineSnapshotDescription": { "message": "從 GitHub Releases 下載匿名歷史快照（約 6.5 MB ZIP 或 CSV）並匯入本機 IndexedDB。當伺服器無法連線或限流時，自動改用本機快照跳過既有影片；亦可隨時匯出備份。" },
     "offlineSnapshotEmpty": { "message": "本機尚未匯入離線資料包。" },
@@ -876,16 +883,19 @@
         "message": "從文件載入"
     },
     "whatExportOptions": {
-        "message": "這是您所有設置的 JSON 格式。它包含了您的私人使用者 ID ，所以您一定要謹慎的保管它。"
+        "message": "設定和其他資料備份都包含社群身分與本機暱稱。僅供自己的裝置使用，請勿分享檔案或複製的內容。"
     },
     "setOptions": {
         "message": "設定選項"
     },
     "exportOptionsWarning": {
-        "message": "警告：更改選項是永久性的且可能破壞您安裝的東西。您確定要這麼做嗎？請確保已備份舊文件以防萬一。"
+        "message": "匯入會覆寫對應設定。備份中的社群身分和暱稱也會取代此裝置上的記錄。繼續匯入？"
+    },
+    "backupRestoreFailed": {
+        "message": "無法還原備份，請檢查瀏覽器儲存空間後重試。"
     },
     "incorrectlyFormattedOptions": {
-        "message": "此 JSON 格式不正確。您的選項尚未更改。"
+        "message": "備份格式或社群身分無效，請檢查檔案。"
     },
     "confirmNoticeTitle": {
         "message": "提交片段"

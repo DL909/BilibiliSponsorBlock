@@ -7,7 +7,7 @@ const mockConfig = {
 
 jest.mock("../src/config", () => ({ __esModule: true, default: mockConfig }));
 
-import { dismissPopupUpdate, getPopupUpdate, inspectRelease, setupGitHubUpdate } from "../src/options/githubUpdate";
+import { dismissPopupUpdate, getPopupUpdate, inspectExtensionReleases, inspectRelease, setupGitHubUpdate } from "../src/options/githubUpdate";
 import { version } from "../manifest/manifest.json";
 
 beforeEach(() => {
@@ -168,6 +168,12 @@ test("inspectRelease compares 3-segment and 4-segment community version tags", (
         tag: higherTag,
         url: `https://github.com/yingluom/BilibiliSponsorBlock/releases/download/${higherTag}/${assetName}`,
     });
+    expect(inspectExtensionReleases([mk("data-2026-12-12"), mk(currentTag), mk(higherTag), mk(lowerTag)]))
+        .toEqual(inspectRelease(mk(higherTag)));
+    expect(inspectExtensionReleases([null, { ...mk(higherTag), prerelease: true }, mk(currentTag)]))
+        .toEqual({ kind: "current" });
+    expect(inspectExtensionReleases([{ ...mk(higherTag), assets: [] }, mk(currentTag)])).toEqual({ kind: "error" });
+    expect(inspectExtensionReleases([mk("data-2026-12-12")])).toEqual({ kind: "error" });
     expect(inspectRelease(mk(currentTag))).toEqual({ kind: "current" });
     expect(inspectRelease(mk(lowerTag))).toEqual({ kind: "ahead" });
 });

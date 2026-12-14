@@ -62,6 +62,38 @@ test("loads the options page and keeps tab navigation in the URL", async ({ exte
     await expect(extensionPage.locator("#interface")).toBeVisible();
 });
 
+test("keeps navigation compact, resets the active scroll area and fits narrow settings", async ({
+    extensionId, extensionPage: page,
+}) => {
+    await page.setViewportSize({ width: 900, height: 720 });
+    await openOptions(page, extensionId);
+    const tools = page.locator("#navigation-tools > summary");
+    const language = page.locator("#communityUiLanguage");
+    const options = page.locator("#options");
+    await expect(tools).toBeVisible();
+    await expect(language).toBeHidden();
+    expect(await page.locator("#menubar").evaluate((el) => el.offsetHeight)).toBeLessThan(190);
+    await tools.click();
+    await expect(language).toBeVisible();
+    await tools.click();
+    await expect(language).toBeHidden();
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(tools).toBeHidden();
+    await expect(language).toBeVisible();
+    await options.evaluate((el) => { el.scrollTop = 300; });
+    expect(await options.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.locator("[data-for='interface']").click();
+    await expect(options).toHaveJSProperty("scrollTop", 0);
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    await expect(language).toBeHidden();
+    await page.locator("[data-for='experiment']").click();
+    await expect(page.locator("#experiment")).toBeVisible();
+    expect(await options.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("disables skipping after seeking by default and preserves an enabled preference", async ({
     extensionId, extensionPage, extensionServiceWorker,
 }) => {
@@ -322,7 +354,7 @@ test("checks an edited primary server before saving it", async ({
     await checkButton.click();
 
     await expect(health).toHaveText("可用");
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(82, 199, 122)");
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(78, 168, 112)");
     await expect(primaryRow).toHaveCSS("border-image-source", "none");
     await expect(input).toHaveValue(draftAddress);
     expect(readyRequests).toBe(1);
@@ -356,7 +388,7 @@ test("updates the primary server state bar while checking", async ({
         releaseReadyRequest = resolve;
     });
 
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(82, 199, 122)");
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(78, 168, 112)");
     await extensionContext.route(`${address}/api/ready`, async (route) => {
         await readyRequestGate;
         await route.fulfill({ status: 503, body: "Unavailable" });

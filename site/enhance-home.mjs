@@ -1,3 +1,5 @@
+import { stableVersion } from "./home.mjs";
+
 const copy={
     "zh-CN":[
         "跳到正文","收录片段","社区提交者","上报跳过","节省分钟","统计暂时无法读取。",
@@ -29,7 +31,7 @@ const heroCopy={
         badge:"社区维护开源扩展 · GPL-3.0",
         h1:"看 B 站，自动跳过\n恰饭与片头",
         sub:"自动跳过赞助、片头片尾与三连提醒；支持倍速快进、按 UP 主设置固定片头片尾，也可随时一键撤销。",
-        installLead:"四端统一规则与快捷键，选择当前浏览器直接安装；也提供独立 ZIP 包。",
+        installLead:"选择浏览器从商店安装，或下载 ZIP 手动加载。",
         chromeDesc:"点击添加并刷新视频页即可生效，商店自动更新。",
         zipTitle:"手动 ZIP 包",
         zipDesc:"解压后在扩展页开启开发者模式加载，更新时覆盖并重载。",
@@ -39,7 +41,7 @@ const heroCopy={
         badge:"社群維護開源擴充 · GPL-3.0",
         h1:"看 B 站，自動跳過\n贊助與片頭",
         sub:"自動跳過贊助、片頭片尾與三連提醒；支援倍速快轉、依 UP 主固定片頭片尾，也可一鍵復原。",
-        installLead:"四端共用規則與快捷鍵，依目前瀏覽器選擇商店或離線 ZIP 安裝。",
+        installLead:"依目前瀏覽器選擇商店安裝或下載 ZIP。",
         chromeDesc:"安裝後重新整理影片頁即可生效，商店自動更新。",
         zipTitle:"手動 ZIP 包",
         zipDesc:"解壓後於擴充頁面開啟開發人員模式載入，更新時覆蓋原目錄。",
@@ -133,7 +135,7 @@ export function enhanceHome(html,locale,statsPath,title){
         en:["Main navigation","English","Status","Try Demo","Speedtest"],
         ja:["メインナビゲーション","日本語","稼働状況","動画で試す","速度測定"],
     }[locale];
-    const edition="v1.0.7.2";
+    const edition="v" + stableVersion;
     const statusPath=locale==="zh-CN"?"/u/":"/"+locale+"/u/";
     const speedtestPath=locale==="zh-CN"?"/n/":"/"+locale+"/n/";
     const previewLabel={"zh-CN":"观看实际操作录屏 (MP4)","zh-TW":"觀看實際操作錄影 (MP4)",en:"Watch screen recording (MP4)",ja:"操作録画を見る (MP4)"}[locale];
@@ -142,9 +144,9 @@ export function enhanceHome(html,locale,statsPath,title){
     const cueDeck=`<aside class="cue-deck" id="player-demo" aria-label="Player timecode demo">`+
       `<div class="cue-head"><span class="cue-bv">BV1fVySYpEtH</span><span class="cue-head-right"><span class="demo-time" id="demo-time">00:52 / 02:00</span><button type="button" id="demo-replay">${dc.replay}</button></span></div>`+
       `<div class="cue-track-wrap">`+
-        `<div class="demo-timeline" id="demo-timeline" title="BV1fVySYpEtH · 02:00">${dc.segs.map(([id,label,s,e,c])=>`<span class="demo-seg" data-seg="${id}" data-start="${s}" data-end="${e}" data-label="${label}" data-color="${c}" style="left:${(Number(s)/120*100).toFixed(2)}%;width:${((Number(e)-Number(s))/120*100).toFixed(2)}%;background:${c}"></span>`).join("")}<span class="demo-playhead" id="demo-playhead" style="left:43.33%"></span></div>`+
+        `<div class="demo-timeline" id="demo-timeline">${dc.segs.map(([id,label,s,e,c])=>`<span class="demo-seg" data-seg="${id}" data-start="${s}" data-end="${e}" data-label="${label}" data-color="${c}" style="left:${(Number(s)/120*100).toFixed(2)}%;width:${((Number(e)-Number(s))/120*100).toFixed(2)}%;background:${c}"></span>`).join("")}<span class="demo-playhead" id="demo-playhead" style="left:43.33%"></span></div>`+
         `<div class="cue-ruler" aria-hidden="true"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:00</span></div>`+
-        `<div class="cue-status-bar"><span class="demo-status" id="demo-status">${dc.status}</span><button type="button" id="demo-undo" data-undo-label="${dc.undo}" data-redo-label="${dc.segs[1][1]}">${dc.undo}</button></div>`+
+        `<div class="cue-status-bar"><span class="demo-status" id="demo-status" role="status">${dc.status}</span><button type="button" id="demo-undo" data-undo-label="${dc.undo}">${dc.undo}</button></div>`+
       `</div>`+
       `<ul class="cue-list">${dc.segs.map(([id,label,s,e,c,t1,t2,dur],idx)=>`<li><button type="button" class="cue-row${idx===1?" active":""}" data-seg="${id}" data-start="${s}" data-end="${e}" data-label="${label}" data-color="${c}"><span class="cue-bar" style="background:${c}"></span><span class="cue-tc">${t1}–${t2}</span><span class="cue-label">${label}</span><span class="cue-dur">${dur}</span></button></li>`).join("")}</ul>`+
     `</aside>`;
@@ -155,7 +157,7 @@ export function enhanceHome(html,locale,statsPath,title){
         `<h1>${hc.h1}</h1>`+
         `<p class="lead">${hc.sub}</p>`+
         `<div class="actions"><a class="download" id="browser-download" data-chrome="${choices[0]}" data-firefox="${choices[1]}" data-firefox-store="${firefoxStorePath}" data-edge="${choices[2]}" data-other="${choices[3]}" data-store="${chromeStorePath}" href="#install">${install}</a><a class="trial" href="/v">${navWords[3]}</a></div>`+
-        `<div class="store-strip"><a href="${chromeStorePath}">Chrome</a> · <a href="${firefoxStorePath}">Firefox 140+ / Android</a> · <a href="${chromeStorePath}">Edge</a> · <a href="/r">ZIP / NAS</a></div>`+
+        `<div class="store-strip"><a href="${chromeStorePath}">Chrome</a> · <a href="${firefoxStorePath}">Firefox 140+ / Android</a> · <a href="${chromeStorePath}">Edge</a> · <a href="/r">ZIP</a> · <a href="/m">NAS</a></div>`+
       `</div>`+
       `${cueDeck}`+
     `</section>`;
@@ -172,7 +174,7 @@ export function enhanceHome(html,locale,statsPath,title){
       `</ul>`+
     `</section>`;
 
-    const featSection=`<section id="features"><div class="sec-head"><h2>${fc.title}</h2><p>${fc.sub}</p></div><div class="spec-grid">${fc.items.map(([h,p],i)=>`<article class="spec-item"><span class="spec-num">${String(i+1).padStart(2,"0")}</span><div><h3>${h}</h3><p>${p}</p></div></article>`).join("")}</div></section>`;
+    const featSection=`<section id="features"><div class="sec-head"><h2>${fc.title}</h2><p>${fc.sub}</p></div><div class="spec-grid">${fc.items.map(([h,p])=>`<article class="spec-item"><div><h3>${h}</h3><p>${p}</p></div></article>`).join("")}</div></section>`;
     const hubSection=`<section id="community-hub"><h2>${hb.title}</h2><ul class="hub-list">${hb.items.map(([href,h,p])=>`<li><a href="${href}"><div><strong>${h}</strong><span>${p}</span></div><span class="hub-arrow" aria-hidden="true">→</span></a></li>`).join("")}</ul></section>`;
 
     return html.replace(/<nav[^>]*>(<a class="brand".*?<\/a>)(.*?)<\/nav>/, (_,brand,languages) =>

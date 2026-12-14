@@ -106,11 +106,9 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
         this.stopVoting();
 
         if (response != undefined) {
-            // see if it was a success or failure
-            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
-                //success (treat rate limits as a success)
+            if (response.successType === 1) {
                 this.props.messageApi.success(uiMessage("voted"));
-            } else if (response.successType == -1) {
+            } else if (response.successType === -1) {
                 this.props.messageApi.error(getErrorMessage(response.statusCode, response.responseText));
             }
         }

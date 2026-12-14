@@ -54,6 +54,12 @@ export function speedtestPage(locale) {
         testing, fastest, ok, offline, copyUrl, copied, removeLabel,
         jsonHint
     ] = copy[locale];
+    const manualCopy = {
+        "zh-CN": "自动复制失败，请复制下方内容。",
+        "zh-TW": "自動複製失敗，請複製下方內容。",
+        en: "Copy the selected text below.",
+        ja: "下の選択済みテキストをコピーしてください。",
+    }[locale];
     const root = locale === "zh-CN" ? "/" : "/" + locale + "/";
     return `<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="icon" href="/icon.png"><style>${style}
 .speedtest-main{max-width:60rem}
@@ -63,7 +69,8 @@ export function speedtestPage(locale) {
 #runSpeedtest:hover:not(:disabled),#addNodeForm button:hover:not(:disabled){opacity:.9}
 button:disabled{opacity:.5;cursor:not-allowed}
 .speedtest-add input{flex:1 1 18rem;min-width:0;padding:.48rem .75rem;border:1px solid var(--line);border-radius:.6rem;background:var(--surface);color:var(--ink);font:inherit}
-#speedtestStatus{min-height:1.5em;font-size:.92rem;color:var(--muted)}
+#speedtestStatus textarea{display:block;max-width:100%;width:100%;min-height:6rem}
+#speedtestStatus{overflow-wrap:anywhere;min-height:1.5em;font-size:.92rem;color:var(--muted)}
 .speedtest-card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;overflow-x:auto;box-shadow:var(--shadow)}
 .speedtest-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .speedtest-table th,.speedtest-table td{padding:.8rem 1rem;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
@@ -84,6 +91,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .speedtest-actions{display:flex;flex-wrap:nowrap;gap:.45rem}
 .speedtest-actions button{padding:.32rem .7rem;font-size:.85rem;white-space:nowrap}
 @media(max-width:680px){.speedtest-table thead{display:none}.speedtest-table tr{display:grid;gap:.25rem;padding:.75rem .25rem;border-bottom:1px solid var(--line)}.speedtest-table tr:last-child{border-bottom:none}.speedtest-table td{border-bottom:none;padding:.18rem .8rem;white-space:normal}}
+@media(max-width:680px){
+    .speedtest-table,.speedtest-table tbody{display:block}
+    .speedtest-table tr{grid-template-columns:minmax(0,1fr)}
+    .speedtest-table td:not(:first-child):not(:last-child){display:flex;align-items:center;justify-content:space-between;gap:.5rem;white-space:normal;flex-wrap:wrap}
+    .speedtest-table td:not(:first-child):not(:last-child)::before{content:attr(data-label);font-size:.86rem;color:var(--muted)}
+    .speedtest-actions{flex-wrap:wrap}
+    .speedtest-badge{white-space:normal}
+}
 </style>
 <nav><a class="brand" href="${root}"><img src="/icon.png" alt="" width="30" height="30">${home}</a><a href="${root}c/">${stats}</a><a href="${root}u/">${status}</a><a href="/s">${rank}</a><select id="theme"></select></nav>
 <main class="service speedtest-main"><h1>${title}</h1><p>${description}</p>
@@ -94,7 +109,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <button type="button" id="resetNodes">${resetBtn}</button>
 </div>
 <form class="speedtest-add" id="addNodeForm"><input id="customNodeUrl" type="url" placeholder="${placeholder}" aria-label="${placeholder}" required><button type="submit">${addBtn}</button></form>
-<p role="status" id="speedtestStatus" data-testing="${testing}" data-copied="${copied}" data-json-hint="${jsonHint}"></p>
+<p role="status" id="speedtestStatus" data-manual-copy="${manualCopy}" data-testing="${testing}" data-copied="${copied}" data-json-hint="${jsonHint}"></p>
 <div class="speedtest-card"><table class="speedtest-table" data-role-primary="${rolePrimary}" data-role-mirror="${roleMirror}" data-role-custom="${roleCustom}" data-fastest="${fastest}" data-ok="${ok}" data-offline="${offline}" data-copy="${copyUrl}" data-copied="${copied}" data-remove="${removeLabel}">
 <thead><tr><th>${colNode}</th><th>${colRole}</th><th>${colReady}</th><th>${colLookup}</th><th>${colStatus}</th><th>${colAction}</th></tr></thead>
 <tbody id="speedtestBody"></tbody>

@@ -12,7 +12,7 @@
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Chrome%20%E5%95%86%E5%BA%97-%E4%B8%80%E9%8D%B5%E5%AE%89%E8%A3%9D-215e50?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome 線上應用程式商店" /></a>
   <a href="https://bsbc.pages.dev/fx"><img src="https://img.shields.io/badge/Firefox%20AMO-%E4%B8%80%E9%8D%B5%E5%AE%89%E8%A3%9D-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 附加元件商店" /></a>
   <a href="https://bsbc.pages.dev/ch"><img src="https://img.shields.io/badge/Microsoft%20Edge-%E4%B8%80%E9%8D%B5%E5%AE%89%E8%A3%9D-0078D7?style=flat-square&logo=microsoftedge&logoColor=white" alt="Microsoft Edge" /></a>
-  <a href="https://bsbc.pages.dev/r"><img src="https://img.shields.io/badge/%E9%9B%A2%E7%B7%9A%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="離線安裝包" /></a>
+  <a href="https://yingluom.github.io/r/"><img src="https://img.shields.io/badge/%E9%9B%A2%E7%B7%9A%20ZIP-Chrome%20%2F%20Edge%20%2F%20Firefox-316c60?style=flat-square" alt="離線安裝包" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-486159?style=flat-square" alt="GPL-3.0" /></a>
 </p>
 
@@ -21,12 +21,12 @@
 </p>
 
 <p align="center">
-  <a href="https://bsbc.pages.dev/zh-TW/">官網</a> ·
+  <a href="https://yingluom.github.io/zh-TW/">官網</a> ·
   <a href="https://bsbc.pages.dev/v">試播影片</a> ·
-  <a href="https://bsbc.pages.dev/zh-TW/c/">社群數據</a> ·
+  <a href="https://yingluom.github.io/zh-TW/c/">社群數據</a> ·
   <a href="https://bsbc.pages.dev/s">貢獻排行</a> ·
-  <a href="https://bsbc.pages.dev/zh-TW/n/">節點測速</a> ·
-  <a href="https://bsbc.pages.dev/zh-TW/u/">服務狀態</a> ·
+  <a href="https://yingluom.github.io/zh-TW/n/">節點測速</a> ·
+  <a href="https://yingluom.github.io/zh-TW/u/">服務狀態</a> ·
   <a href="https://bsbc.pages.dev/f">回報問題</a>
 </p>
 
@@ -64,13 +64,16 @@
 
 ## 3. 節點測速與本機鏡像
 
+- 在「設定 → 實驗功能 → 快取管理」匯入[匿名快照][archive]（389,978 筆）。斷線或受到流量限制時會自動使用。線上查詢確認沒有片段時，以線上結果為準。
 - **節點測速與批次匯入**：於[測速頁][speedtest]實測延遲，或在「設定 → 其他 → 伺服器節點」貼上多行網址 / `.json` 清單批次匯入並一鍵切換。
-- **本機 / NAS 唯讀鏡像**：下載[匿名標註快照][archive]並於專案根目錄執行 `python scripts/local_mirror.py "public-skip-segments-2026-11-22.zip"`；區網共用加上 `--host 0.0.0.0 --port 8765`，於首選伺服器填入 `http://<區網IP>:8765/readonly`。詳見[本機鏡像說明][mirror]。
+- **本機 / NAS 唯讀鏡像**：下載[匿名標註快照][archive]並於專案根目錄執行 `python scripts/local_mirror.py "public-skip-segments-2026-12-12.zip"`；區網共用加上 `--host 0.0.0.0 --port 8765`，於首選伺服器填入 `http://<區網IP>:8765/readonly`。詳見[本機鏡像說明][mirror]。
 
 ---
 
 ## 4. 常見問題與隱私
 
+- **Firefox 提交失敗**。遇到 403 時請先在彈出視窗啟用社群貢獻。舊版授權後仍可能誤報 502，請更新至 1.0.7.3 或更新版本，再重新整理影片頁面。
+- **請勿分享設定備份**。備份可能包含社群身分和本機暱稱。若要分享片段，請使用匿名資料包。
 - **覆蓋 ZIP 後版本號未更新**：核對 `chrome://extensions`「詳細資訊」中的載入路徑，確認新檔案直接覆蓋含 `manifest.json` 那一層。
 - **更換裝置保留設定與代號**：於「設定 → 備份／復原」匯出主設定檔（含社群身分與暱稱），到新裝置匯入即可。
 - **隱私說明**：查詢僅傳送 BV 號與分 P；本機 UP 主規則與斷線 1 小時分 P 快取皆不上傳；跳過回報僅傳送片段編號且可於設定關閉。詳見[隱私說明][privacy]。
@@ -90,12 +93,12 @@ npm ci && npm run build:chrome && npm test
 
 [ch]: https://bsbc.pages.dev/ch
 [fx]: https://bsbc.pages.dev/fx
-[release]: https://bsbc.pages.dev/r
-[chrome]: https://bsbc.pages.dev/d
+[release]: https://github.com/yingluom/BilibiliSponsorBlock/releases
+[chrome]: https://yingluom.github.io/d/
 [demo]: https://bsbc.pages.dev/v
-[demo-mp4]: https://bsbc.pages.dev/demo.mp4
-[speedtest]: https://bsbc.pages.dev/zh-TW/n/
-[archive]: https://bsbc.pages.dev/a
+[demo-mp4]: https://yingluom.github.io/demo.mp4
+[speedtest]: https://yingluom.github.io/zh-TW/n/
+[archive]: https://github.com/yingluom/BilibiliSponsorBlock/releases/tag/data-2026-12-12
 [mirror]: https://bsbc.pages.dev/m
 [compat]: https://bsbc.pages.dev/k
-[privacy]: https://bsbc.pages.dev/zh-TW/privacy
+[privacy]: https://yingluom.github.io/zh-TW/privacy/

@@ -6,7 +6,10 @@ export async function leaderboard(url,db){
  if(!Object.hasOwn(cols,sort)||(category&&!Object.hasOwn(cats,category)))return new Response("Invalid filter",{status:400});
  const requestedPage=url.searchParams.get("page")??"1";
  if(!/^[1-9][0-9]{0,8}$/.test(requestedPage))return new Response("Invalid page",{status:400});
- const raw=(await db.prepare("SELECT c.actor,c.id,coalesce((SELECT sum(ms) FROM hits h WHERE h.id=c.id),0) ms,coalesce((SELECT sum(n) FROM hits h WHERE h.id=c.id),0) skips,(SELECT count(*) FROM community_votes v WHERE v.videoID=c.video AND v.target=c.id AND v.kind='quality' AND v.choice='up') votes FROM credits c").all()).results;
+ const raw = (await db.prepare(`SELECT c.actor, c.id, coalesce(sum(h.ms), 0) ms, coalesce(sum(h.n), 0) skips,
+   (SELECT count(*) FROM community_votes v WHERE v.videoID=c.video AND v.target=c.id
+    AND v.kind='quality' AND v.choice='up') votes
+   FROM credits c LEFT JOIN hits h ON h.id=c.id GROUP BY c.id`).all()).results;
  const users=new Map();for(const r of raw){const k=JSON.parse(atob(r.id.replaceAll('-','+').replaceAll('_','/')))[4];if(!Object.hasOwn(cats,k)||(category&&category!==k))continue;
  const u=users.get(r.actor)||{actor:r.actor,submissions:0,ms:0,votes:0,skips:0,ports:0,counts:{}};u.submissions++;for(const m of ['ms','skips','votes'])u[m]+=r[m];u.counts[k]=(u.counts[k]||0)+1;users.set(r.actor,u);}
  if(!category){for(const {actor,ports} of (await db.prepare('SELECT actor,count(*) ports FROM (SELECT actor,bvID,cid FROM port_links UNION SELECT actor,bv,cid FROM page_ports) GROUP BY actor').all()).results){const u=users.get(actor)||{actor,submissions:0,ms:0,votes:0,skips:0,counts:{}};u.ports=ports;users.set(actor,u);}}

@@ -15,6 +15,10 @@ import { lookupOfflineSegments } from "./offlineSnapshot";
 type CachedExactResponse = FetchResponse & { fetchedAt?: number };
 const EXACT_CACHE_FRESH_MS = 5 * 60 * 1000;
 
+function isTemporaryFailure(status: number): boolean {
+    return status === -1 || status === 0 || status === 408 || status === 429 || (status >= 500 && status <= 599);
+}
+
 function getEnabledActionTypes(forceFullVideo = false): ActionType[] {
     const actionTypes = [ActionType.Skip, ActionType.Poi];
     if (Config.config.muteSegments) {
@@ -150,7 +154,7 @@ async function fetchReadOnlySegments(
     if (key && (status === 404 || status === 401 || status === 403)) {
         await segmentsCache.delete(key);
     }
-    if (key && !ignoreCache && (status === 429 || (status >= 500 && status <= 599))) {
+    if (key && !ignoreCache && isTemporaryFailure(status)) {
         const snapshot = await segmentsCache.get(key, true);
         if (snapshot) {
             try {
@@ -161,7 +165,7 @@ async function fetchReadOnlySegments(
             }
         }
     }
-    if (status === 429 || (status >= 500 && status <= 599)) {
+    if (isTemporaryFailure(status)) {
         const offlineRaw = await lookupOfflineSegments(bvId, cid);
         if (offlineRaw.length) {
             return exactSegmentResult(offlineRaw, categories, status, true);
@@ -207,7 +211,7 @@ export async function getSegmentsBackground(
 
     const responseSegments: SegmentResponse = { segments: null, status: response.status };
     if (!response?.ok) {
-        if (cid && (response.status === 0 || response.status === 429 || response.status >= 500)) {
+        if (cid && isTemporaryFailure(response.status)) {
             const offlineRaw = await lookupOfflineSegments(bvId, cid);
             if (offlineRaw.length) {
                 return exactSegmentResult(offlineRaw, categories, response.status, true);

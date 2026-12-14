@@ -107,6 +107,17 @@ test("leaderboard endpoints cache reads and purge on nickname or submission writ
     assert.equal(firstPage.status, 200);
     assert.equal(store.has("https://example.test/stats?sort=submissions"), true);
 
+    for (const sort of ["ms", "votes", "skips", "ports"]) {
+        const response = await call("/stats?sort=" + sort);
+        assert.equal(response.status, 200);
+        assert.match(await response.text(), new RegExp('name=sort value="' + sort + '"'));
+    }
+    const filtered = await call("/stats?sort=submissions&category=intro");
+    assert.match(await filtered.text(), /value="intro" selected/);
+    assert.equal((await call("/stats?sort=submissions&page=2")).headers.get("cache-control"), "no-store");
+    for (const key of ["sort=invalid", "category=unknown", "page=0", "page=1.5"]) {
+        assert.equal((await call("/stats?" + key)).status, 400);
+    }
     const sub = await call("/community/api/skipSegments", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -122,6 +133,43 @@ test("leaderboard endpoints cache reads and purge on nickname or submission writ
     assert.equal(store.has("https://example.test/community/api/communityStats"), false);
     assert.equal(store.has("https://example.test/stats?sort=submissions"), false);
 
+    assert.equal(store.size, 0);
     const refreshed = await call("/community/api/communityStats");
     assert.equal((await refreshed.json()).totals.contributors, 1);
+});
+
+test("scheduled checks exercise the live handlers, deduplicate ticks and expire old rows", async (t) => {
+    const sql = new DatabaseSync(":memory:");
+    t.after(() => sql.close());
+    const load = name => sql.exec(readFileSync(new URL(name + ".sql", import.meta.url), "utf8"));
+    for (const file of ["schema", "community", "stats", "health"]) load(file);
+    sql.exec("INSERT INTO public_segments VALUES ('BV111421b7mp','1616064807',1,2,'sponsor')");
+    load("history-counts");
+    const env = { COMMUNITY_ENABLED: "true", SEGMENTS: {
+        prepare(query) {
+            const wrap = (...args) => ({
+                all: () => ({ results: sql.prepare(query).all(...args) }),
+                run: () => query.startsWith("SELECT") ? wrap(...args).all() : sql.prepare(query).run(...args),
+            });
+            return { ...wrap(), bind: wrap };
+        },
+        batch: statements => statements.map(stmt => stmt.run()),
+    } };
+    const tick = scheduledTime => worker.scheduled({ scheduledTime }, env);
+    const history = async () => (await (await worker.fetch(
+        new Request("https://example.test/community/api/healthHistory"), env)).json()).checks;
+    const now = Date.now();
+    await tick(now - 8 * 86400000);
+    await tick(now);
+    sql.exec("DROP TABLE history_counts");
+    await tick(now);
+    assert.equal((await history()).length, 1);
+    const first = (await history())[0];
+    assert.deepEqual([first.scheduledAt, first.ready, first.segments, first.overview], [now, true, true, true]);
+    await tick(now + 1800000);
+    const [second, original] = await history();
+    assert.deepEqual(original, first);
+    assert.deepEqual([second.ready, second.segments, second.overview], [true, true, false]);
+    for (let n = 2; n < 52; n++) await tick(now + n * 1800000);
+    assert.equal((await history()).length, 48);
 });

@@ -349,7 +349,7 @@ function App() {
                 </div>
                 <nav className="page-links" aria-label={ct("页面导航")}>
                     <a href="../options/options.html">{ct("设置")}</a>
-                    <a href="https://bsbc.pages.dev/" target="_blank" rel="noopener noreferrer">{ct("官网")} <span aria-hidden="true">↗</span></a>
+                    <a href="https://yingluom.github.io/" target="_blank" rel="noopener noreferrer">{ct("官网")} <span aria-hidden="true">↗</span></a>
                 </nav>
             </header>
             <section className="intro">

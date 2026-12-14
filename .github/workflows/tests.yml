@@ -34,7 +34,7 @@ jobs:
           cp ota/servers.json "$backup/servers.json"
           cp manifest/chrome-manifest-extra.json "$backup/chrome-manifest-extra.json"
           trap 'cp "$backup/config.json" config.json; cp "$backup/servers.json" ota/servers.json; cp "$backup/chrome-manifest-extra.json" manifest/chrome-manifest-extra.json' EXIT
-          cp config.json.example config.json
+          git show 24ece0749f4684726935ae8d26684736c8176a11:config.json.example > config.json
           git show 24ece0749f4684726935ae8d26684736c8176a11:ota/servers.json > ota/servers.json
           git show 24ece0749f4684726935ae8d26684736c8176a11:manifest/chrome-manifest-extra.json > manifest/chrome-manifest-extra.json
           npm run test:e2e
@@ -63,6 +63,8 @@ jobs:
       - run: npx playwright install --with-deps --no-shell chromium
       - name: Check service logic
         run: node --test worker/*.test.mjs scripts/*.test.mjs
+      - name: Check the snapshot importer
+        run: python3 -B scripts/test_local_mirror.py
       - name: Run community browser tests
         run: |
           set -eu
@@ -70,7 +72,7 @@ jobs:
           npm install --prefix "$tmp" --no-save wrangler@4.171.0
           wrangler="$tmp/node_modules/.bin/wrangler"
           config=worker/wrangler.test.json
-          for schema in schema.sql community.sql stats.sql port.sql page-port.sql nicknames.sql history-counts.sql; do
+          for schema in schema.sql community.sql stats.sql port.sql page-port.sql nicknames.sql history-counts.sql health.sql; do
             "$wrangler" d1 execute SEGMENTS --local --config "$config" --persist-to "$tmp/state" --file "worker/$schema"
           done
           "$wrangler" dev --local --config "$config" --persist-to "$tmp/state" --ip 127.0.0.1 --port 9891 > worker-test.log 2>&1 &
@@ -78,7 +80,7 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:9891/community/api/ready
           curl -fsS http://127.0.0.1:9891/community/api/overview | node -e 'const v=JSON.parse(require("fs").readFileSync(0)); if(v.totals.segments !== 0 || v.trend.length !== 14) process.exit(1)'
-          npx playwright test e2e/community-write.local.spec.ts e2e/community-status.local.spec.ts --workers=1
+          npx playwright test e2e/community-write.local.spec.ts e2e/community-status.local.spec.ts e2e/community-offline.local.spec.ts e2e/community-backup.spec.ts e2e/community-mirrors.spec.ts --workers=1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

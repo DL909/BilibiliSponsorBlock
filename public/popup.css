@@ -14,6 +14,7 @@
     --sb-grey-bg-color: #1D1D1A;
     --sb-grey-fg-color: #9E998E;
     --sb-red-bg-color: #4DA3FF;
+    --popup-on-accent: #101820;
     --popup-action: rgba(77, 163, 255, 0.16);
     --popup-action-ink: #89C2FF;
     --popup-hover: #262622;
@@ -27,6 +28,7 @@
         --sb-grey-bg-color: #FDFCFA;
         --sb-grey-fg-color: #635F58;
         --sb-red-bg-color: #0066CC;
+        --popup-on-accent: #fff;
         --popup-action: #E6F0FA;
         --popup-action-ink: #0052A3;
         --popup-hover: #EFECE4;
@@ -275,6 +277,8 @@ select {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 8px;
+	min-height: 32px;
 	white-space: nowrap;
 	font-weight: bold;
 	list-style: none;
@@ -313,7 +317,8 @@ select {
  * Category name in segment
  */
 .summaryLabel {
-	overflow-wrap: break-word;
+	min-width: 0;
+	overflow-wrap: anywhere;
 	white-space: normal;
 }
 
@@ -494,8 +499,7 @@ select {
 	display: inline-block;
 	-moz-border-radius: 28px;
 	-webkit-border-radius: 28px;
-	color: var(--sb-main-fg-color);
-	transition: 0.01s background-color;
+	color: var(--popup-on-accent);
 	font-family: var(--sb-main-font-family);
 	background-color: var(--sb-red-bg-color);
 }
@@ -793,7 +797,7 @@ select {
 #mainControls .sbMediumButton:hover { background-color: color-mix(in srgb, var(--popup-action) 85%, var(--popup-action-ink)); }
 .sbControlsMenu-item { border-radius: 8px; }
 #sbFooter { row-gap: 6px; }
-#sponsorblockPopup :is(button, a):focus-visible {
+#sponsorblockPopup :is(button, a, summary):focus-visible {
 	outline: 2px solid var(--sb-red-bg-color);
 	outline-offset: 2px;
 }
@@ -825,8 +829,8 @@ select {
 .sbFooterTools > div { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
 
 #sbFooter > button:first-of-type::before,
-#sbFooter > a[href="https://bsbc.pages.dev/"]::before,
-#sbFooter > a[href$="/f"]::before {
+#sbFooter > a.sbWebsite::before,
+#sbFooter > a.sbFeedback::before {
     content: "";
     display: inline-block;
     width: 1em;
@@ -839,10 +843,10 @@ select {
 #sbFooter > button:first-of-type {
     --footer-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021a9%209%200%201%200%200-18%209%209%200%200%200%200%2018zm-3-12a3%203%200%200%201%206%200c0%202-3%202-3%205m0%202v1%22/%3E%3C/svg%3E");
 }
-#sbFooter > a[href="https://bsbc.pages.dev/"] {
+#sbFooter > a.sbWebsite {
     --footer-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021a9%209%200%201%200%200-18%209%209%200%200%200%200%2018zm0-18c-5%205-5%2013%200%2018%205-5%205-13%200-18zM3%2012h18%22/%3E%3C/svg%3E");
 }
-#sbFooter > a[href$="/f"] {
+#sbFooter > a.sbFeedback {
     --footer-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204h16v12H9l-5%204zM8%208h8m-8%204h5%22/%3E%3C/svg%3E");
 }
 
@@ -976,7 +980,7 @@ select {
     padding: 4px 12px;
     font-size: 12.5px;
     border-radius: 5px;
-    color: #fff;
+    color: var(--popup-on-accent);
     font-weight: 600;
 }
 .sbUploaderRuleActions button:not(.sbMediumButton) {
@@ -1009,6 +1013,6 @@ select {
     padding: 5px 12px;
     font-size: 12.5px;
     border-radius: 6px;
-    color: #fff;
+    color: var(--popup-on-accent);
     font-weight: 600;
 }

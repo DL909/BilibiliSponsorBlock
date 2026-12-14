@@ -52,7 +52,6 @@ import { CONTENT_EVENTS } from "./app/events";
 import { seekFrameByKeyPressListener } from "./hotkeyHandler";
 import type { PlayerUIReadySnapshot } from "./playerUi";
 import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
-import { isSponsorCounted, unmarkSponsorCounted } from "./skipScheduler";
 import { contentState, syncContentStateStore } from "./state";
 
 const utils = new Utils();
@@ -760,29 +759,21 @@ export async function vote(
     category?: Category,
     skipNotice?: SkipNoticeComponent
 ): Promise<VoteResponse> {
-    if (skipNotice !== null && skipNotice !== undefined) {
-        skipNotice.addVoteButtonInfo.bind(skipNotice)(uiMessage("Loading"));
-        skipNotice.setNoticeInfoMessage.bind(skipNotice)();
-    }
+    skipNotice?.addVoteButtonInfo(uiMessage("Loading"));
+    skipNotice?.setNoticeInfoMessage();
 
     const response = await voteAsync(type, UUID, category);
-        if (response != undefined) {
-            if (skipNotice != null) {
-                if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
-                    skipNotice.afterVote.bind(skipNotice)(utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID), type, category);
-                } else if (response.successType == -1) {
-                    if (
-                        response.statusCode === 403 &&
-                        response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
-                    ) {
-                        openWarningDialog();
-                    } else {
-                        skipNotice.setNoticeInfoMessage.bind(skipNotice)(
-                            getErrorMessage(response.statusCode, response.responseText)
-                        );
-                    }
-
-                skipNotice.resetVoteButtonInfo.bind(skipNotice)();
+    if (!skipNotice) return response;
+    const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID);
+    if (response?.successType === 1 && segment) {
+        skipNotice.afterVote(segment, type, category);
+    } else {
+        skipNotice.resetVoteButtonInfo();
+        if (response?.successType === -1) {
+            if (response.statusCode === 403 && response.responseText.startsWith("Vote rejected due to a tip from a moderator.")) {
+                openWarningDialog();
+            } else {
+                skipNotice.setNoticeInfoMessage(getErrorMessage(response.statusCode, response.responseText));
             }
         }
     }
@@ -796,22 +787,7 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
     if (sponsorIndex == -1 || contentState.sponsorTimes[sponsorIndex].source !== SponsorSourceType.Server)
         return Promise.resolve(undefined);
 
-    const counted = isSponsorCounted(UUID);
-    if ((type === 0 && counted) || (type === 1 && !counted)) {
-        let factor = 1;
-        if (type == 0) {
-            factor = -1;
-
-            unmarkSponsorCounted(UUID);
-        }
-
-        Config.config.minutesSaved =
-            Config.config.minutesSaved +
-            (factor * (contentState.sponsorTimes[sponsorIndex].segment[1] - contentState.sponsorTimes[sponsorIndex].segment[0])) / 60;
-
-        Config.config.skipCount = Config.config.skipCount + factor;
-    }
-
+    // Only the playback scheduler can tell if a segment was skipped and how much time it saved.
     return new Promise((resolve) => {
         chrome.runtime.sendMessage(
             {
@@ -820,7 +796,11 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
                 UUID: UUID,
                 category: category,
             },
-            (response) => {
+            (response: VoteResponse | undefined) => {
+                if (chrome.runtime.lastError || !response) {
+                    resolve({ successType: -1, statusCode: -1, responseText: "" });
+                    return;
+                }
                 if (response.successType === 1) {
                     const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID);
                     if (segment) {

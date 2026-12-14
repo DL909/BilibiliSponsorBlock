@@ -8,11 +8,29 @@ const text = {
 };
 export function statusPage(locale) {
     const [title,home,stats,history,description,ready,segments,overview,refresh,scheduled,checking,healthy,failed,offline,passed,empty,success,failure,running,late,unavailable,speedtest] = text[locale];
+    const [windowTitle, period, passedCount, missing] = {
+        "zh-CN": ["过去 24 小时", "每半小时自检一次，检查服务就绪、视频查询和统计。", "次全部通过", "缺少记录"],
+        "zh-TW": ["過去 24 小時", "每半小時檢查一次服務、影片查詢和統計。", "次全部通過", "缺少紀錄"],
+        en: ["Last 24 hours", "Checks run every 30 minutes for readiness, video lookup and statistics.", "fully passed", "No record"],
+        ja: ["過去 24 時間", "30 分ごとにサービスの応答、動画区間の取得、統計を確認します。", "回ですべて正常", "記録なし"],
+    }[locale];
+    const [worker, checkHistory, time] = {
+        "zh-CN": ["服务端自检", "查看最近的自检记录", "检测时间"],
+        "zh-TW": ["伺服器自我檢測", "查看最近的檢測紀錄", "檢測時間"],
+        en: ["Server self-check", "View recent self-checks", "Checked at"],
+        ja: ["サーバー自己診断", "最近の診断結果を表示", "確認時刻"],
+    }[locale];
     const root = locale==="zh-CN" ? "/" : "/"+locale+"/";
     return `<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="icon" href="/icon.png"><style>${style}</style>
 <nav><a class="brand" href="${root}"><img src="/icon.png" alt="" width="30" height="30">${home}</a><a href="${root}c/">${stats}</a><a href="${root}n/">${speedtest}</a><a href="https://github.com/yingluom/BilibiliSponsorBlock/actions/workflows/service-health.yml">${history}</a><select id="theme"></select></nav>
 <main class="service"><h1>${title}</h1><p>${description}</p>
 <ul>${[["ready",ready],["segments",segments],["overview",overview]].map(([id,label])=>'<li>'+label+'<output id="'+id+'">—</output></li>').join('')}</ul>
 <button type="button">${refresh}</button><p role="status" id="current" data-checking="${checking}" data-healthy="${healthy}" data-failed="${failed}" data-offline="${offline}" data-passed="${passed}"></p>
-<h2>${scheduled}</h2><p id="scheduled" role="status" data-empty="${empty}" data-success="${success}" data-failure="${failure}" data-running="${running}" data-late="${late}" data-unavailable="${unavailable}">${checking}</p></main><script type="module" src="/service-status.js"></script></html>`;
+<h2>${scheduled}</h2><p id="scheduled" role="status" data-worker="${worker}" data-empty="${empty}" data-success="${success}" data-failure="${failure}" data-running="${running}" data-late="${late}" data-unavailable="${unavailable}">${checking}</p>
+<section id="check-window" hidden data-passed="${passedCount}" data-missing="${missing}">
+<h2>${windowTitle}</h2><p id="window-result"></p><div id="check-strip" aria-hidden="true"></div>
+<p class="window-note">${period}</p></section>
+<details id="self-checks" hidden><summary>${checkHistory}</summary>
+<table><thead><tr>${[time,ready,segments,overview].map(label => '<th scope="col">' + label + '</th>').join("")}</tr></thead><tbody></tbody></table>
+</details></main><script type="module" src="/service-status.js"></script></html>`;
 }

@@ -1038,14 +1038,6 @@ export function previewTime(time: number, unpause = true, segmentId?: string): v
 // 同一片段只计一次/上报一次（不能用 index，sponsorTimes 数组可能被整体替换）
 const countedSponsorUuids = new Set<string>();
 
-export function isSponsorCounted(uuid: string): boolean {
-    return countedSponsorUuids.has(uuid);
-}
-
-export function unmarkSponsorCounted(uuid: string): void {
-    countedSponsorUuids.delete(uuid);
-}
-
 function reportViewedSponsorTime(uuid: string): void {
     try {
         asyncRequestToServer("POST", "/api/viewedVideoSponsorTime?UUID=" + uuid).catch((error) =>

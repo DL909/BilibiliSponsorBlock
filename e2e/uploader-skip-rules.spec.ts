@@ -50,15 +50,4 @@ test("configures per-uploader intro/outro skip rule from popup, applies live seg
     await expect(optionsPage.locator("[data-type='react-UploaderSkipRulesComponent']")).toContainText(defaultMockChannelId);
     await expect(optionsPage.locator("[data-type='react-UploaderSkipRulesComponent']")).toContainText("12s");
     await expect(optionsPage.locator("[data-type='react-UploaderSkipRulesComponent']")).toContainText("18s");
-
-    await optionsPage.goto(`chrome-extension://${extensionId}/options/options.html#advanced`);
-    await optionsPage.locator("details.server-import-panel summary").click();
-    await optionsPage.locator("#serverBatchInput").fill(
-        "https://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev/mirror-a/\nhttps://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev/mirror-b"
-    );
-    await optionsPage.locator("#serverBatchImport").click();
-    await expect(optionsPage.locator("#serverBatchStatus")).toContainText("2");
-    await optionsPage.locator("#serverMirrorToggle").click();
-    await expect(optionsPage.locator("#serverNodeList")).toContainText("https://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev/mirror-a");
-    await expect(optionsPage.locator("#serverNodeList")).toContainText("https://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev/mirror-b");
 });

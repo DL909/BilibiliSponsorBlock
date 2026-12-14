@@ -49,6 +49,15 @@ test("offers the trusted ZIP in four languages and does not downgrade", async ({
         await expect(download).toBeHidden();
         await expect(download).not.toHaveAttribute("href");
     }
+    body = { ...release("data-2026-12-12"), assets: [] };
+    await extensionContext.route(api.replace("/latest", "?per_page=30"), route => route.fulfill({
+        json: [body, release(currentTag), { ...release("community-999.1.0"), draft: true },
+            { ...release("community-999.2.0"), prerelease: true }, release(nextTag)],
+        headers: { "Access-Control-Allow-Origin": "*" },
+    }));
+    await check.click();
+    await expect(result).toHaveText("Available: " + nextTag);
+    await expect(download).toHaveAttribute("href", downloadUrl(nextTag));
     for (const invalid of [
         { ...release(nextTag), prerelease: true },
         { ...release(nextTag), assets: [] },

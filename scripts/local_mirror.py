@@ -14,62 +14,50 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 
-SNAPSHOT = "2026-11-22"
-DIGEST = "9d460cec64b5484771dd057c2780b126a8194afec86f80863bc795f8d608a1dc"
+SNAPSHOTS = {
+    "13ac20cc1ca80bab77432e8b04c180e3b514854fc1f3f8cbb8f398f7b8210f6f": "2026-12-12",
+    "9d460cec64b5484771dd057c2780b126a8194afec86f80863bc795f8d608a1dc": "2026-11-22",
+}
 LICENSE = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
-SOURCE = "https://github.com/yingluom/BilibiliSponsorBlock/releases/tag/data-2026-11-22"
+SOURCE = "https://github.com/yingluom/BilibiliSponsorBlock/releases/tag/data-"
 FIELDS = ["videoID", "cid", "startTime", "endTime", "category"]
 
 
 def load_snapshot(archive, db):
-    # Hash and import from the same open file. Only the published anonymous
-    # export has this digest. Never extract archive members to disk.
+    # Hash and import from the same open file. Identify the release by
+    # its digest, even if the ZIP was renamed. Never extract files to disk.
     with archive.open("rb") as stream:
         digest = hashlib.sha256()
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
-        if digest.hexdigest() != DIGEST:
-            raise ValueError("Expected the anonymous data-2026-11-22 release ZIP (SHA-256 mismatch)")
+        date = SNAPSHOTS.get(digest.hexdigest())
+        if not date:
+            raise ValueError("SHA-256 mismatch. Expected an anonymous release ZIP from " + ", ".join(SNAPSHOTS.values()))
         stream.seek(0)
         with zipfile.ZipFile(stream) as bundle:
-            with bundle.open(f"public-skip-segments-{SNAPSHOT}.csv") as member:
+            with bundle.open(f"public-skip-segments-{date}.csv") as member:
                 rows = csv.reader(io.TextIOWrapper(member, encoding="utf-8", newline=""))
                 if next(rows, None) != FIELDS:
                     raise ValueError("Unexpected CSV header")
                 schema = Path(__file__).resolve().parents[1] / "worker" / "schema.sql"
                 db.executescript(schema.read_text(encoding="utf-8"))
-                db.execute(
-                    "CREATE TABLE segment_prefixes ("
-                    "prefix TEXT NOT NULL, videoID TEXT NOT NULL, cid TEXT NOT NULL,"
-                    "startTime REAL NOT NULL, endTime REAL NOT NULL, category TEXT NOT NULL)"
-                )
-                prefix_cache = {}
-                def iter_rows():
-                    for row in rows:
-                        bv = row[0]
-                        prefix = prefix_cache.get(bv)
-                        if prefix is None:
-                            prefix = hashlib.sha256(bv.encode("utf-8")).hexdigest()[:4]
-                            prefix_cache[bv] = prefix
-                        yield row, (prefix, bv, row[1], float(row[2]), float(row[3]), row[4])
-
                 with db:
-                    batch_public = []
-                    batch_prefix = []
-                    for pub_row, pre_row in iter_rows():
-                        batch_public.append(pub_row)
-                        batch_prefix.append(pre_row)
-                        if len(batch_public) >= 10000:
-                            db.executemany("INSERT INTO public_segments VALUES (?,?,?,?,?)", batch_public)
-                            db.executemany("INSERT INTO segment_prefixes VALUES (?,?,?,?,?,?)", batch_prefix)
-                            batch_public.clear()
-                            batch_prefix.clear()
-                    if batch_public:
-                        db.executemany("INSERT INTO public_segments VALUES (?,?,?,?,?)", batch_public)
-                        db.executemany("INSERT INTO segment_prefixes VALUES (?,?,?,?,?,?)", batch_prefix)
-                db.execute("CREATE INDEX idx_segment_prefixes_prefix ON segment_prefixes(prefix)")
+                    db.executemany("INSERT INTO public_segments VALUES (?,?,?,?,?)", rows)
+
+    # Store one prefix per video. The main table already indexes each part and interval.
+    db.create_function("hash_prefix", 1, lambda bv: hashlib.sha256(bv.encode()).hexdigest()[:4])
+    with db:
+        db.execute("CREATE TABLE video_prefixes (prefix TEXT, videoID TEXT, PRIMARY KEY(prefix, videoID)) WITHOUT ROWID")
+        db.execute("INSERT INTO video_prefixes SELECT hash_prefix(videoID), videoID FROM public_segments GROUP BY videoID")
     db.execute("PRAGMA query_only=ON")
-    return db.execute("SELECT COUNT(*) FROM public_segments").fetchone()[0]
+    segments, videos, parts = db.execute(
+        "SELECT (SELECT COUNT(*) FROM public_segments), (SELECT COUNT(*) FROM video_prefixes), "
+        "(SELECT COUNT(*) FROM (SELECT videoID,cid FROM public_segments GROUP BY videoID,cid))"
+    ).fetchone()
+    return {
+        "snapshot": date, "readOnly": True, "license": "CC BY-NC-SA 4.0",
+        "segments": segments, "videos": videos, "parts": parts,
+    }
 
 
 def segment_uuid(bv, cid, start, end, category):
@@ -131,29 +119,23 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         path = re.sub(r"^/readonly(?=/|$)", "", url.path) or "/"
+        date = self.server.stats["snapshot"]
         if path == "/api/ready":
-            self.reply(200, {"ready": True, "readOnly": True, "snapshot": SNAPSHOT})
+            self.reply(200, {"ready": True, "readOnly": True, "snapshot": date})
         elif path == "/license":
             self.reply(200, {
                 "attribution": "BilibiliSponsorBlock / 小电视空降助手及其社区贡献者",
                 "license": "CC BY-NC-SA 4.0", "licenseUrl": LICENSE,
-                "snapshot": SNAPSHOT, "source": SOURCE,
+                "snapshot": date, "source": SOURCE + date,
             })
         elif path == "/api/stats":
-            with self.server.lock:
-                row = self.server.db.execute(
-                    "SELECT COUNT(*) AS segments, COUNT(DISTINCT videoID) AS videos, "
-                    "COUNT(DISTINCT videoID || ':' || cid) AS parts FROM public_segments"
-                ).fetchone()
-            self.reply(200, {
-                "snapshot": SNAPSHOT, "readOnly": True, "license": "CC BY-NC-SA 4.0",
-                "segments": row["segments"], "videos": row["videos"], "parts": row["parts"],
-            })
+            self.reply(200, self.server.stats)
         elif re.fullmatch(r"/api/skipSegments/[a-f0-9]{4}", path):
             prefix = path[-4:]
             with self.server.lock:
                 rows = self.server.db.execute(
-                    "SELECT videoID, cid, startTime, endTime, category FROM segment_prefixes "
+                    "SELECT videoID, cid, startTime, endTime, category FROM video_prefixes "
+                    "JOIN public_segments USING (videoID) "
                     "WHERE prefix = ? ORDER BY videoID, cid, startTime, endTime, category", (prefix,)
                 ).fetchall()
             self.reply(200, group_prefix_rows(rows))
@@ -184,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path, help="public-skip-segments-2026-11-22.zip")
+    parser.add_argument("archive", type=Path, help="published anonymous ZIP (" + ", ".join(SNAPSHOTS.values()) + ")")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default 127.0.0.1; use 0.0.0.0 for LAN/NAS)")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
@@ -193,12 +175,14 @@ def main():
     db = sqlite3.connect(":memory:", check_same_thread=False)
     db.row_factory = sqlite3.Row
     try:
-        count = load_snapshot(args.archive, db)
+        stats = load_snapshot(args.archive, db)
         with LocalMirror((args.host, args.port), Handler) as server:
+            server.stats = stats
             server.db = db
             server.lock = threading.Lock()
             display_host = "127.0.0.1" if args.host == "0.0.0.0" else args.host
-            print(f"{count} segments ready at http://{display_host}:{args.port}/readonly", flush=True)
+            print(f"{stats['segments']} segments ready at http://{display_host}:{args.port}/readonly "
+                  f"(snapshot {stats['snapshot']})", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass

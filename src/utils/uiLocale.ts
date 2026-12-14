@@ -1,3 +1,4 @@
+import { promiseStorage } from "./storage";
 import * as en from "../../public/_locales/en/messages.json";
 import * as zhCN from "../../public/_locales/zh_CN/messages.json";
 import * as zhTW from "../../public/_locales/zh_TW/messages.json";
@@ -16,7 +17,7 @@ export function parseUiLocale(value: unknown): UiLocale {
 
 export async function initUiLocale(): Promise<UiLocale> {
     try {
-        const items = await chrome.storage.local.get(localeKey);
+        const items = await promiseStorage().local.get(localeKey);
         selected = parseUiLocale(items[localeKey]);
     } catch {
         selected = "auto";
