@@ -3,7 +3,7 @@ import style from "./styles.mjs";
 const copy = {
     "zh-CN": [
         "节点测速", "首页", "社区数据", "服务状态", "贡献排行",
-        "从你的浏览器直连各节点测试 /api/ready 与真实片段查询耗时，结果仅保存在本地，不回传任何信息。",
+        "从你的浏览器直连各节点测试 /api/ready 与真实片段查询耗时，测速结果仅在本机显示。",
         "开始测速", "复制最快节点", "复制排序 JSON", "恢复默认节点",
         "添加自定义或镜像节点（如 http://127.0.0.1:8765/readonly 或 https://...）", "添加并测速",
         "节点", "类型", "就绪", "查询", "状态", "操作",
@@ -13,7 +13,7 @@ const copy = {
     ],
     "zh-TW": [
         "節點測速", "首頁", "社群資料", "服務狀態", "貢獻排行",
-        "從你的瀏覽器直連各節點測試 /api/ready 與真實片段查詢耗時，結果僅儲存在本機，不回傳任何資料。",
+        "從你的瀏覽器直連各節點測試 /api/ready 與真實片段查詢耗時，測速結果僅在本機顯示。",
         "開始測速", "複製最快節點", "複製排序 JSON", "恢復預設節點",
         "新增自訂或鏡像節點（如 http://127.0.0.1:8765/readonly 或 https://...）", "新增並測速",
         "節點", "類型", "就緒", "查詢", "狀態", "操作",
@@ -23,7 +23,7 @@ const copy = {
     ],
     en: [
         "Node speedtest", "Home", "Community data", "Service status", "Leaderboard",
-        "Measures /api/ready and segment lookup latency directly from your browser. Everything stays local; nothing is uploaded.",
+        "Measures /api/ready and segment lookup latency directly from your browser. Only your browser sees the test results.",
         "Run speedtest", "Copy fastest URL", "Copy sorted JSON", "Reset list",
         "Add custom or mirror URL (e.g. http://127.0.0.1:8765/readonly or https://...)", "Add & test",
         "Node", "Role", "Ready", "Lookup", "Status", "Action",
@@ -54,6 +54,12 @@ export function speedtestPage(locale) {
         testing, fastest, ok, offline, copyUrl, copied, removeLabel,
         jsonHint
     ] = copy[locale];
+    const [includeLocal, invalid] = {
+        "zh-CN":["同时测试本机镜像（127.0.0.1）","请使用 HTTPS，或本机与局域网的 HTTP 地址。请去掉帐号、参数和锚点。"],
+        "zh-TW":["同時測試本機鏡像（127.0.0.1）","請使用 HTTPS，或本機與區域網路的 HTTP 位址。請移除帳號、參數和錨點。"],
+        en:["Include local mirror (127.0.0.1)","Use HTTPS, or HTTP on localhost or your LAN. Omit credentials, query parameters and fragments."],
+        ja:["ローカルミラー（127.0.0.1）も測定","HTTPS、または端末内・LAN の HTTP アドレスを使用し、認証情報、クエリ、フラグメントは除いてください。"],
+    }[locale];
     const manualCopy = {
         "zh-CN": "自动复制失败，请复制下方内容。",
         "zh-TW": "自動複製失敗，請複製下方內容。",
@@ -108,7 +114,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <button type="button" id="copyJson" disabled>${copyJsonBtn}</button>
 <button type="button" id="resetNodes">${resetBtn}</button>
 </div>
-<form class="speedtest-add" id="addNodeForm"><input id="customNodeUrl" type="url" placeholder="${placeholder}" aria-label="${placeholder}" required><button type="submit">${addBtn}</button></form>
+<label><input id="includeLocal" autocomplete="off" type="checkbox"> ${includeLocal}</label>
+<form class="speedtest-add" id="addNodeForm"><input id="customNodeUrl" data-invalid="${invalid}" type="url" placeholder="${placeholder}" aria-label="${placeholder}" required><button type="submit">${addBtn}</button></form>
 <p role="status" id="speedtestStatus" data-manual-copy="${manualCopy}" data-testing="${testing}" data-copied="${copied}" data-json-hint="${jsonHint}"></p>
 <div class="speedtest-card"><table class="speedtest-table" data-role-primary="${rolePrimary}" data-role-mirror="${roleMirror}" data-role-custom="${roleCustom}" data-fastest="${fastest}" data-ok="${ok}" data-offline="${offline}" data-copy="${copyUrl}" data-copied="${copied}" data-remove="${removeLabel}">
 <thead><tr><th>${colNode}</th><th>${colRole}</th><th>${colReady}</th><th>${colLookup}</th><th>${colStatus}</th><th>${colAction}</th></tr></thead>

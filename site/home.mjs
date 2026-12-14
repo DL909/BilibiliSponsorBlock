@@ -13,7 +13,7 @@ export const pages={
 };
 
 // Update after the extension assets are published. Data snapshots have their own release tags.
-export const stableVersion = "1.0.7.2";
+export const stableVersion = "1.0.7.3";
 const extensionTag = "community-" + stableVersion;
 const repository = "https://github.com/yingluom/BilibiliSponsorBlock";
 const service = "https://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev";

@@ -57,7 +57,8 @@
   <p><img src="docs/media/popup.png" alt="扩展弹窗与 UP 主片头片尾快捷设置" width="340" /></p>
 - **设置页**：按分类设置自动跳过、倍速快进、手动跳过或进度条颜色，并集中管理 UP 主规则、白名单与搬运绑定；侧栏支持四语切换。
   [![扩展设置页](docs/media/settings.png)](docs/media/settings.png)
-- **官网与短链**：双主题首页按浏览器匹配安装入口（短链 `/ch`、`/fx`、`/v`、`/c/`、`/s`、`/n/`、`/u/`）。
+- [社区数据](https://yingluom.github.io/c/)可查看今日和累计数据。选择 7 天或 14 天，点击「导出每日数据 CSV」即可保存每天的提交片段、提交者、跳过次数和节省分钟。未采集的日期留空。
+- [服务状态](https://yingluom.github.io/u/)区分本机网络和最近 48 次服务端自检。[测速页][speedtest]勾选本机镜像后才会访问默认本地端口。
   [![项目官网](docs/media/website.png)](docs/media/website.png)
 
 ---

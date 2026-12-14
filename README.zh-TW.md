@@ -57,7 +57,8 @@
   <p><img src="docs/media/popup.png" alt="擴充功能彈窗與 UP 主片頭片尾快捷設定" width="340" /></p>
 - **設定頁**：依分類設定自動跳過、倍速快轉、手動跳過或進度條顏色，並集中管理 UP 主規則、白名單與轉載綁定；側欄支援四語切換。
   [![擴充功能設定頁](docs/media/settings.png)](docs/media/settings.png)
-- **官網與短網址**：雙主題首頁依瀏覽器突顯對應安裝入口（短網址 `/ch`、`/fx`、`/v`、`/c/`、`/s`、`/n/`、`/u/`）。
+- [社群資料](https://yingluom.github.io/zh-TW/c/)可查看今日與累計數據。選擇 7 天或 14 天，按「匯出每日資料 CSV」即可儲存每天的提交片段、提交者、跳過次數與節省分鐘。未收集的日期會留空。
+- [服務狀態](https://yingluom.github.io/zh-TW/u/)分開顯示本機網路與最近 48 次伺服器自檢。[測速頁][speedtest]勾選本機鏡像後才會連線到預設的本機連接埠。
   [![專案官網](docs/media/website.png)](docs/media/website.png)
 
 ---

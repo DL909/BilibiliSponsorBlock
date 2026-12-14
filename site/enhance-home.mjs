@@ -141,8 +141,9 @@ export function enhanceHome(html,locale,statsPath,title){
     const previewLabel={"zh-CN":"观看实际操作录屏 (MP4)","zh-TW":"觀看實際操作錄影 (MP4)",en:"Watch screen recording (MP4)",ja:"操作録画を見る (MP4)"}[locale];
     const preview='<details class="demo-preview"><summary>'+previewLabel+'</summary><video controls playsinline preload="none" src="/demo.mp4"></video></details>';
 
-    const cueDeck=`<aside class="cue-deck" id="player-demo" aria-label="Player timecode demo">`+
-      `<div class="cue-head"><span class="cue-bv">BV1fVySYpEtH</span><span class="cue-head-right"><span class="demo-time" id="demo-time">00:52 / 02:00</span><button type="button" id="demo-replay">${dc.replay}</button></span></div>`+
+    const demoLabel = {"zh-CN":"跳过演示","zh-TW":"跳過示範",en:"Skip preview",ja:"スキップの例"}[locale];
+    const cueDeck=`<aside class="cue-deck" id="player-demo" aria-label="${demoLabel}">`+
+      `<div class="cue-head"><span class="cue-bv">${demoLabel}</span><span class="cue-head-right"><span class="demo-time" id="demo-time">00:52 / 02:00</span><button type="button" id="demo-replay">${dc.replay}</button></span></div>`+
       `<div class="cue-track-wrap">`+
         `<div class="demo-timeline" id="demo-timeline">${dc.segs.map(([id,label,s,e,c])=>`<span class="demo-seg" data-seg="${id}" data-start="${s}" data-end="${e}" data-label="${label}" data-color="${c}" style="left:${(Number(s)/120*100).toFixed(2)}%;width:${((Number(e)-Number(s))/120*100).toFixed(2)}%;background:${c}"></span>`).join("")}<span class="demo-playhead" id="demo-playhead" style="left:43.33%"></span></div>`+
         `<div class="cue-ruler" aria-hidden="true"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:00</span></div>`+

@@ -57,7 +57,8 @@ Try the [sample marked video][demo] (starts at `0:47`, skips around `0:51` → `
   <p><img src="docs/media/popup.png" alt="Extension popup and per-uploader intro/outro bar" width="340" /></p>
 - **Settings**: Configure per-category actions (auto-skip, fast-forward, manual skip), timeline colors, UP rules, allowlists, reupload linking, and 4 UI languages.
   [![Extension settings](docs/media/settings.png)](docs/media/settings.png)
-- **Website & Short Links**: Light/dark homepage with browser-matched install actions (`/ch`, `/fx`, `/v`, `/c/`, `/s`, `/n/`, `/u/`).
+- [Community data](https://yingluom.github.io/en/c/) shows today's activity and all-time totals. Pick 7 or 14 days and choose **Export daily CSV** to save submissions, submitters, skips and minutes saved. Missing days have blank cells.
+- [Service status](https://yingluom.github.io/en/u/) shows your connection alongside the last 48 server checks. [Speedtest][speedtest] contacts the default local mirror only when you select it.
   [![Project website](docs/media/website.png)](docs/media/website.png)
 
 ---

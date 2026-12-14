@@ -1,6 +1,12 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
 
@@ -10,12 +16,12 @@ jobs:
 
     steps:
       # Initialization
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '20'
+          node-version: '24'
       - run: npm ci
       - name: Copy configuration
         run: test -f config.json || cp config.json.example config.json
@@ -27,36 +33,34 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # Create Chrome artifacts
-      - name: Create Chrome artifacts
-        run: npm run build:chrome
-      - uses: actions/upload-artifact@v4
+      - name: Build Chrome
+        run: npm run clean && npm run build:chrome
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ChromeExtension
           path: dist
-      - run: mkdir ./builds
-      - uses: montudor/action-zip@0852c26906e00f8a315c704958823928d8018b28
-        with:
-          args: zip -qq -r ./builds/ChromeExtension.zip ./dist
+          if-no-files-found: error
 
-      # Create Firefox artifacts
-      - name: Create Firefox artifacts
-        run: npm run build:firefox
-      - uses: actions/upload-artifact@v4
+      - name: Build Firefox
+        run: npm run clean && npm run build:firefox
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: FirefoxExtension
           path: dist
-      - uses: montudor/action-zip@0852c26906e00f8a315c704958823928d8018b28
-        with:
-          args: zip -qq -r ./builds/FirefoxExtension.zip ./dist
+          if-no-files-found: error
 
-      # Create Safari artifacts
-      - name: Create Safari artifacts
-        run: npm run build:safari
-      - uses: actions/upload-artifact@v4
+      - name: Build Edge
+        run: npm run clean && npm run build:edge
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: EdgeExtension
+          path: dist
+          if-no-files-found: error
+
+      - name: Build Safari
+        run: npm run clean && npm run build:safari
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: SafariExtension
           path: dist
-      - uses: montudor/action-zip@0852c26906e00f8a315c704958823928d8018b28
-        with:
-          args: zip -qq -r ./builds/SafariExtension.zip ./dist
+          if-no-files-found: error
