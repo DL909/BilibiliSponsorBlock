@@ -2,23 +2,17 @@
 
 ## 当前发布入口
 
-商店工作流是：
-
-```text
-.github/workflows/publish-stores.yml
-```
-
-它构建并校验 Chrome、Firefox、Edge 包，然后用 `wepub` 调用当前商店 API。正式发布从不可变 tag 运行：
+发布 `community-*` 正式版会触发[商店工作流](../.github/workflows/publish-stores.yml)。先查这次运行的摘要，避免重复送审。只想构建、测试和核对三种安装包时，保留三个开关的默认值 `false`。
 
 ```bash
-gh workflow run publish-stores.yml --ref X.Y.Z \
-  -f chrome=true -f firefox=true -f edge=true
+gh workflow run publish-stores.yml -R yingluom/BilibiliSponsorBlock --ref community-maintained \
+  -f chrome=false -f firefox=false -f edge=false
 ```
 
-若某个商店已成功，重试时把它设为 `false`。例如只重试 Edge：
+手动重试只打开目标商店。用实际的发布标签替换示例中的版本号，先确认标签内的工作流已包含所需修复。旧标签会运行旧版工作流。
 
 ```bash
-gh workflow run publish-stores.yml --ref X.Y.Z \
+gh workflow run publish-stores.yml -R yingluom/BilibiliSponsorBlock --ref community-X.Y.Z \
   -f chrome=false -f firefox=false -f edge=true
 ```
 
@@ -98,20 +92,21 @@ Partner Center 的 `Microsoft Edge > Publish API` 使用 v1.1 新体验：
 
 ## 运行与日志检查
 
-触发后记录 run ID 并等待：
+在 [Actions 运行列表](https://github.com/yingluom/BilibiliSponsorBlock/actions/workflows/publish-stores.yml) 查看摘要，或按运行编号直接核对上传步骤。
 
 ```bash
-gh run list --workflow publish-stores.yml --limit 3
-gh run watch RUN_ID --exit-status
-```
-
-即使总 workflow 失败，也要分别检查 jobs，因为其他商店可能已经成功：
-
-```bash
+gh run list -R yingluom/BilibiliSponsorBlock --workflow publish-stores.yml --limit 3
 gh api repos/yingluom/BilibiliSponsorBlock/actions/runs/RUN_ID/jobs \
-  --jq '.jobs[] | {id,name,status,conclusion}'
-gh run view RUN_ID --job JOB_ID --log
+  --jq '.jobs[] | .name as $job | .steps[] | select(.name | startswith("Publish to ")) | [$job, .status, .conclusion]'
 ```
+
+| 上传步骤 | 处理方式 |
+| --- | --- |
+| `skipped` | 未上传。未选中某商店时，整项任务会跳过。自动发布遇到配置缺失会记录警告，手动指定该商店时会报错。 |
+| `failure` 或 `cancelled` | 先查看该商店的草稿和审核记录。部分步骤可能已经完成。 |
+| `success` | 提交命令成功。按下方各商店的标准核实审核或公开状态。 |
+
+每次构建都会生成 `SHA256SUMS.txt`，列出三个安装包和 Firefox 源码包。上传前会重新校验。比对 Firefox 的公开 XPI 时，使用该次 Actions 保存的 `firefox-extension.zip`，除 `META-INF/` 下的签名外逐文件校验。不同系统重新构建的文本文件可能有换行差异。
 
 只展示与结论有关的日志。GitHub 会遮罩 Secrets，但 Variables 会明文显示，因此 Variables 不得存放敏感值。
 

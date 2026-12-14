@@ -73,6 +73,9 @@ jobs:
       - name: Test
         run: npm run test
 
+      - name: Test store configuration and reporting with dummy values
+        run: node --test scripts/store-publishing.test.mjs
+
       - name: Prepare artifact directory
         run: mkdir -p artifacts
 
@@ -137,6 +140,18 @@ jobs:
             echo
           } > artifacts/certification-notes.txt
 
+      - name: Record package checksums
+        working-directory: artifacts
+        shell: bash
+        run: |
+          sha256sum *.zip > SHA256SUMS.txt
+          {
+            echo "### 已构建并校验安装包"
+            echo "此处只记录构建结果。是否送审请看各商店的提交结果。"
+            echo
+            sed 's/^/    /' SHA256SUMS.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload store packages
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -160,31 +175,36 @@ jobs:
           name: extension-store-packages-${{ needs.build.outputs.version }}
           path: artifacts
 
+      - &verify_packages
+        name: Verify downloaded packages
+        working-directory: artifacts
+        run: sha256sum --check --strict SHA256SUMS.txt
+
       - name: Check Chrome credentials
         id: creds
         shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+        env: &chrome_credentials
           WEPUB_CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
           WEPUB_CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}
           WEPUB_CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
           WEPUB_CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
           WEPUB_CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
-        run: |
-          missing=0
-          for name in WEPUB_CHROME_PUBLISHER_ID WEPUB_CHROME_ITEM_ID WEPUB_CHROME_CLIENT_ID WEPUB_CHROME_CLIENT_SECRET WEPUB_CHROME_REFRESH_TOKEN; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::notice::$name is not configured"
-              missing=1
+        run: &check_credentials |
+          names=("${!WEPUB_@}")
+          if [[ "${#names[@]}" -eq 0 ]]; then
+            echo "::error::No store configuration found"
+            exit 1
+          fi
+          ready=true
+          for name in "${names[@]}"; do
+            if [[ -z "${!name//[[:space:]]/}" ]]; then
+              echo "::warning::${name#WEPUB_} is not configured"
+              ready=false
             fi
           done
-          if [[ "$missing" -eq 1 ]]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-              exit 1
-            fi
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [[ "$ready" == false && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            exit 1
           fi
 
       - name: Install wepub
@@ -192,14 +212,30 @@ jobs:
         uses: iorate/wepub/setup@d1065b044ceec042925bddc1c8b7db6884b80c26 # v1.0.3
 
       - name: Publish to Chrome Web Store
+        id: submit
         if: ${{ steps.creds.outputs.ready == 'true' }}
-        env:
-          WEPUB_CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
-          WEPUB_CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}
-          WEPUB_CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
-          WEPUB_CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
-          WEPUB_CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        env: *chrome_credentials
         run: wepub chrome artifacts/chrome-extension.zip --publish-type default
+
+      - &report_submission
+        name: Report store submission
+        if: ${{ always() }}
+        shell: bash
+        env:
+          READY: ${{ steps.creds.outputs.ready }}
+          OUTCOME: ${{ steps.submit.outcome }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [[ "$OUTCOME" == success ]]; then
+            result="提交命令成功，审核和上架状态以商店为准。"
+          elif [[ "$READY" == false ]]; then
+            result="未提交，商店配置不完整。请查看凭据检查中的缺失项。"
+          elif [[ "$OUTCOME" == failure || "$OUTCOME" == cancelled ]]; then
+            result="提交失败或中断。重试前请到商店核对是否已收到此版本。"
+          else
+            result="未执行提交。请检查下载、校验和安装步骤。"
+          fi
+          printf '### %s %s\n\n%s\n' "$GITHUB_JOB" "$VERSION" "$result" >> "$GITHUB_STEP_SUMMARY"
 
   firefox:
     name: Publish Firefox ${{ needs.build.outputs.version }}
@@ -216,46 +252,32 @@ jobs:
           name: extension-store-packages-${{ needs.build.outputs.version }}
           path: artifacts
 
+      - *verify_packages
+
       - name: Check Firefox credentials
         id: creds
         shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+        env: &firefox_credentials
           WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID }}
           WEPUB_FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
           WEPUB_FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
-        run: |
-          missing=0
-          for name in WEPUB_FIREFOX_ADDON_ID WEPUB_FIREFOX_API_KEY WEPUB_FIREFOX_API_SECRET; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::notice::$name is not configured"
-              missing=1
-            fi
-          done
-          if [[ "$missing" -eq 1 ]]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-              exit 1
-            fi
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: *check_credentials
 
       - name: Install wepub
         if: ${{ steps.creds.outputs.ready == 'true' }}
         uses: iorate/wepub/setup@d1065b044ceec042925bddc1c8b7db6884b80c26 # v1.0.3
 
       - name: Publish to Firefox Add-ons
+        id: submit
         if: ${{ steps.creds.outputs.ready == 'true' }}
-        env:
-          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID }}
-          WEPUB_FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
-          WEPUB_FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
+        env: *firefox_credentials
         run: |
           wepub firefox artifacts/firefox-extension.zip \
             --channel listed \
             --compatibility firefox,android \
             --source artifacts/firefox-source.zip
+
+      - *report_submission
 
   edge:
     name: Publish Edge ${{ needs.build.outputs.version }}
@@ -272,37 +294,27 @@ jobs:
           name: extension-store-packages-${{ needs.build.outputs.version }}
           path: artifacts
 
+      - *verify_packages
+
       - name: Check Edge credentials
         id: creds
         shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+        env: &edge_credentials
           WEPUB_EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
           WEPUB_EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
           WEPUB_EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-        run: |
-          missing=0
-          for name in WEPUB_EDGE_PRODUCT_ID WEPUB_EDGE_CLIENT_ID WEPUB_EDGE_API_KEY; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::notice::$name is not configured"
-              missing=1
-            fi
-          done
-          if [[ "$missing" -eq 1 ]]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-              exit 1
-            fi
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: *check_credentials
 
       - name: Install wepub
         if: ${{ steps.creds.outputs.ready == 'true' }}
         uses: iorate/wepub/setup@d1065b044ceec042925bddc1c8b7db6884b80c26 # v1.0.3
 
       - name: Publish to Microsoft Edge Add-ons
+        id: submit
         if: ${{ steps.creds.outputs.ready == 'true' }}
+        env: *edge_credentials
         run: |
           wepub edge artifacts/edge-extension.zip \
             --notes-file artifacts/certification-notes.txt
+
+      - *report_submission
