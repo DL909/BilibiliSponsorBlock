@@ -1,8 +1,8 @@
 import * as zlib from "node:zlib";
 import { ReadableStream as NodeReadableStream, DecompressionStream as NodeDecompressionStream } from "node:stream/web";
 import { ActionType, BVID, Category, CID, SponsorSourceType } from "../src/types";
-import { extractCsvTextFromBytes, parseSnapshotCsv } from "../src/requests/background/offlineSnapshot";
-import * as offlineSnapshotModule from "../src/requests/background/offlineSnapshot";
+import { extractCsvTextFromBytes, parseSnapshotCsv } from "../src/requests/offlineSnapshot";
+import * as offlineSnapshotModule from "../src/requests/offlineSnapshot";
 import { getSegmentsBackground } from "../src/requests/background/segmentRequest";
 
 jest.mock("../src/config", () => ({

@@ -52,7 +52,7 @@ import {
     getOfflineSnapshotMeta,
     importOfflineSnapshotBytes,
     MAX_SNAPSHOT_BYTES,
-} from "./requests/background/offlineSnapshot";
+} from "./requests/offlineSnapshot";
 
 let embed = false;
 

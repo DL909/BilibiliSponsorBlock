@@ -1,4 +1,4 @@
-import { ActionType, BVID, Category, CID, SegmentUUID, SponsorSourceType, SponsorTime } from "../../types";
+import { ActionType, BVID, Category, CID, SegmentUUID, SponsorSourceType, SponsorTime } from "../types";
 
 const DB_NAME = "bsb_offline_snapshot";
 const DB_VERSION = 1;

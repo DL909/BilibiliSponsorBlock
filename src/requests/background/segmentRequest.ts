@@ -7,7 +7,7 @@ import { callAPI, getReadOnlyServerAddress } from "../background-request-proxy";
 import { readResponseText } from "../readResponseText";
 import { FetchResponse, SegmentResponse } from "../type/requestType";
 import { segmentsCache } from "./backgroundCache";
-import { lookupOfflineSegments } from "./offlineSnapshot";
+import { lookupOfflineSegments } from "../offlineSnapshot";
 
 // Exact-segment cache entries carry their fetch time so fresh entries can be
 // served without a network round trip; older entries without it are treated
