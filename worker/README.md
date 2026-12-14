@@ -12,4 +12,8 @@
 
 `GET /community/api/healthHistory` 按计划时间降序给出最近 48 条。每条包含毫秒时间戳 `scheduledAt`、`checkedAt` 及三个布尔结果 `ready`、`segments`、`overview`。新建空库缺少样例片段和统计数据，后两项会失败。请勿为通过检查向生产环境提交测试标注。
 
-[状态页](https://yingluom.github.io/u/) 单独展示访问者网络的实时结果、服务端异常和缺失时段。服务端自检在 Worker 内部运行，无法证明外网连通性。每小时第 17 和第 47 分钟还有一条独立的 [GitHub 外部检查](../.github/workflows/service-health.yml)，可能受调度延迟影响。排查时分开核对三个来源。
+[状态页](https://yingluom.github.io/u/) 分开展示浏览器实时结果、服务端异常和缺失时段。Worker 自检在服务内部运行，外网连通性由浏览器和 [GitHub 外部检查](../.github/workflows/service-health.yml) 分别验证。
+
+GitHub 计划在每小时第 13 和第 43 分钟从外网检查三个只读接口，并核对最近 48 个服务端时段。最新自检有 5 分钟写入时间。公网探测失败、最新自检异常、缺失或记录无效都会让任务失败。若当前已恢复，历史异常和空缺仅在摘要中提示。用 `node scripts/check-service-health.mjs` 可在本机复查，无需密钥。
+
+GitHub 可能延迟调度。判断是否自动执行时，请查看 [schedule 运行记录](https://github.com/yingluom/BilibiliSponsorBlock/actions/workflows/service-health.yml?query=event%3Aschedule)，将手动触发与定时触发分开统计。

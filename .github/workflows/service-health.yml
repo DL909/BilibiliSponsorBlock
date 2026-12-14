@@ -2,7 +2,8 @@ name: Service health
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17,47 * * * *"
+    # The Worker runs at :05 and :35. Allow time for it to persist each sample.
+    - cron: "13,43 * * * *"
 permissions:
   contents: read
 jobs:
@@ -11,12 +12,5 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check public read endpoints
-        shell: bash
-        run: |
-          node --input-type=module <<'JS'
-          import {checkServices} from "./site/health-check.mjs";
-          const results=await checkServices();
-          console.table(results);
-          if(results.some(r=>!r.ok)) process.exitCode=1;
-          JS
+      - name: Check public endpoints and the latest scheduled Worker result
+        run: node scripts/check-service-health.mjs
