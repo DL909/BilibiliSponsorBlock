@@ -23,7 +23,7 @@ npx playwright install --with-deps --no-shell chromium
 npm run build:dev
 ```
 
-测试从 `dist/` 加载 MV3 扩展。每个用例使用独立的临时用户目录。不要将日常浏览器的用户数据目录交给测试。
+普通构建的 MV3 扩展位于 `dist/`。每个用例使用独立的临时用户目录。不要将日常浏览器的用户数据目录交给测试。
 
 ## 运行离线回归
 
@@ -33,10 +33,12 @@ npm run build:dev
 npm run test:e2e
 ```
 
-如果已经构建当前代码，直接选择需要验证的文件。
+本地和 GitHub Actions 都从 `tmp/simulated-extension/` 加载离线测试包。模拟主站、别名、镜像与节点编辑器所需的测试权限只写入这个包。运行时保留工作区的配置和正式版权限，不需要检出旧提交。请勿将测试包用于发布。
+
+可在命令后指定测试文件。直接运行 Playwright 时，默认加载的是普通构建，无法模拟旧版多节点环境。
 
 ```bash
-npx playwright test e2e/skip-rules.spec.ts e2e/rule-settings.spec.ts
+npm run test:e2e -- e2e/skip-rules.spec.ts e2e/rule-settings.spec.ts
 ```
 
 查看当前用例清单和数量，不依赖文档中的历史测试结果。

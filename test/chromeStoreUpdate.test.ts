@@ -147,6 +147,24 @@ test("ZIP update checks respect cadence and dismissed release tag", async () => 
     }
 });
 
+test("Edge manual updates require the exact matching archive even after a data release", () => {
+    const tag = "community-99.0.1.2";
+    const name = "Edge-BilibiliSponsorBlock-Community-99.0.1.2.zip";
+    const base = "https://github.com/yingluom/BilibiliSponsorBlock/releases/download/" + tag + "/";
+    const asset = (file: string) => ({ name: file, state: "uploaded", browser_download_url: base + file });
+    const valid = { draft: false, prerelease: false, tag_name: tag, assets: [asset(name)] };
+    const update = { kind: "available", tag, url: base + name };
+    expect(inspectRelease(valid, "edge")).toEqual(update);
+    expect(inspectExtensionReleases([{ tag_name: "data-2026-12-12" }, valid], "edge")).toEqual(update);
+    expect(inspectRelease(valid, "chrome")).toEqual({ kind: "error" });
+    for (const invalid of [
+        asset("Chrome-community-stats.zip"), asset(name.replace("1.2", "1.3")),
+        { ...asset(name), state: "open" }, { ...asset(name), browser_download_url: "https://example.org/" + name },
+    ]) {
+        expect(inspectRelease({ ...valid, assets: [invalid] }, "edge")).toEqual({ kind: "error" });
+    }
+});
+
 test("inspectRelease compares 3-segment and 4-segment community version tags", () => {
     const assetName = "Chrome-community-stats.zip";
     const mk = (tag: string) => ({

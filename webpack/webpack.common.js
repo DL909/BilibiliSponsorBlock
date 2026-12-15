@@ -142,6 +142,7 @@ module.exports = env => {
             ...(firefox && { alias: { 'resize-observer-polyfill$': path.join(__dirname, 'nativeResizeObserver.js') } })
         },
         plugins: [
+            new webpack.DefinePlugin({ __BSB_EDGE__: JSON.stringify(env.browser.toLowerCase() === 'edge') }),
             ...(firefox ? [new webpack.DefinePlugin({ global: 'globalThis' })] : []),
             // Prehook to start building document script before normal build
             new DocumentScriptCompiler(),

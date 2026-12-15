@@ -1,5 +1,5 @@
 import { promiseStorage } from "./utils/storage";
-import { uiMessage, initUiLocale, localeKey, parseUiLocale } from "./utils/uiLocale";
+import { uiMessage, getUiLanguage, initUiLocale, localeKey, parseUiLocale } from "./utils/uiLocale";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 
@@ -45,12 +45,14 @@ import {
 import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/noticeAppearance";
 import { mountRulesPage } from "./options/rules/RulesPage";
 import { setupGitHubUpdate } from "./options/githubUpdate";
+import { setupSettingsSearch } from "./options/settingsSearch";
 import { hasFirefoxDataPermission, requestFirefoxDataPermission } from "./utils/firefoxDataPermissions";
 import {
     clearOfflineSnapshot,
     exportOfflineSnapshotCsv,
     getOfflineSnapshotMeta,
     importOfflineSnapshotBytes,
+    InvalidSnapshotRowsError,
     MAX_SNAPSHOT_BYTES,
 } from "./requests/offlineSnapshot";
 
@@ -454,6 +456,7 @@ async function init() {
     }
     window.addEventListener("hashchange", () => selectSection(location.hash.slice(1)));
     selectSection(location.hash.slice(1));
+    setupSettingsSearch();
 
     optionsContainer.classList.add("animated");
     const legacyEngineToggle = document.querySelector<HTMLInputElement>("#legacy-engine-enabled");
@@ -1464,6 +1467,7 @@ function setupCacheManagement(element: HTMLElement) {
 
 function setupOfflineSnapshotSection(): void {
     const statusEl = document.getElementById("offlineSnapshotStatus");
+    const problem = document.getElementById("offlineSnapshotProblem");
     const fileInput = document.getElementById("offlineSnapshotFileInput") as HTMLInputElement | null;
     const importBtn = document.getElementById("importOfflineSnapshotBtn") as HTMLButtonElement | null;
     const exportBtn = document.getElementById("exportOfflineSnapshotBtn") as HTMLButtonElement | null;
@@ -1471,19 +1475,31 @@ function setupOfflineSnapshotSection(): void {
     if (!statusEl || !fileInput || !importBtn || !exportBtn || !clearBtn) return;
 
     const setBusy = () => {
+        problem.hidden = true;
+        problem.textContent = "";
         importBtn.disabled = exportBtn.disabled = clearBtn.disabled = true;
         fileInput.disabled = true;
         statusEl.setAttribute("aria-busy", "true");
     };
 
     const refreshMeta = async () => {
-        const meta = await getOfflineSnapshotMeta();
-        statusEl.textContent = meta?.segmentCount ? uiMessage("offlineSnapshotLoaded", [
-            meta.sourceName, meta.segmentCount.toLocaleString(), meta.videoCount.toLocaleString(),
-        ]) : uiMessage("offlineSnapshotEmpty");
-        importBtn.disabled = fileInput.disabled = false;
-        exportBtn.disabled = clearBtn.disabled = !meta?.segmentCount;
-        statusEl.setAttribute("aria-busy", "false");
+        try {
+            const meta = await getOfflineSnapshotMeta();
+            const locale = getUiLanguage().replace("_", "-");
+            const details = meta?.segmentCount ? [uiMessage("offlineSnapshotLoaded", [
+                meta.sourceName, meta.segmentCount.toLocaleString(locale), meta.videoCount.toLocaleString(locale),
+            ])] : [uiMessage("offlineSnapshotEmpty")];
+            if (meta?.duplicateRows) details.push(uiMessage("offlineSnapshotDuplicates", meta.duplicateRows.toLocaleString(locale)));
+            if (meta?.importedAt) details.push(uiMessage("offlineSnapshotDate", new Date(meta.importedAt).toLocaleString(locale)));
+            statusEl.textContent = details.join(" · ");
+            exportBtn.disabled = clearBtn.disabled = !meta?.segmentCount;
+        } catch {
+            statusEl.textContent = uiMessage("offlineSnapshotReadFailed");
+            exportBtn.disabled = clearBtn.disabled = true;
+        } finally {
+            importBtn.disabled = fileInput.disabled = false;
+            statusEl.setAttribute("aria-busy", "false");
+        }
     };
 
     setBusy();
@@ -1509,7 +1525,10 @@ function setupOfflineSnapshotSection(): void {
                 meta.segmentCount.toLocaleString(), meta.videoCount.toLocaleString(),
             ]), "success");
         } catch (error) {
-            showMessage(uiMessage(error instanceof DOMException ? "offlineSnapshotOperationFailed" : "offlineSnapshotInvalid"), "error");
+            problem.textContent = error instanceof InvalidSnapshotRowsError
+                ? uiMessage("offlineSnapshotInvalidRows", [String(error.count), String(error.line)])
+                : uiMessage(error instanceof DOMException ? "offlineSnapshotOperationFailed" : "offlineSnapshotInvalid");
+            problem.hidden = false;
         } finally {
             fileInput.value = "";
             await refreshMeta();

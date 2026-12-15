@@ -1,141 +1,81 @@
 <!DOCTYPE html>
-
+<html>
 <head>
-  <title>空降助手帮助</title>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="../icons/IconSponsorBlocker32px.png" type="image/png" />
-  <link rel="icon" href="../icons/IconSponsorBlocker.svg" type="image/svg+xml" sizes="any" />
-
-  <link href="styles.css" rel="stylesheet" />
-
-  <script src="../js/help.js"></script>
+    <title>__MSG_guideTitle__ · __MSG_fullName__</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="../icons/IconSponsorBlocker.svg" type="image/svg+xml" />
+    <link href="styles.css" rel="stylesheet" />
+    <script src="../js/help.js" defer></script>
 </head>
-
-<body>
-  <div id="title">
-    <img src="../icons/IconSponsorBlocker.svg" height="80" class="profilepic" />
-    帮助
-  </div>
-
-  <div class="container sponsorBlockPageBody">
-    <p class="createdBy">
-      <a href="https://bsbc.pages.dev/g">独立社区维护</a> · 原项目作者：<a href="https://github.com/hanydd">hanyd</a>
-      <a href="https://bsbc.pages.dev/f" target="_blank" rel="noopener" id="sbDonate">
-        （反馈）
-      </a>
-      <br />
-      <a href="https://yingluom.github.io/">社区官网</a>
-    </p>
-
-    <p>
-      感谢安装 __MSG_fullName__。这是非官方社区维护版。<a href="https://yingluom.github.io/zh-CN/privacy/">社区版隐私说明</a>。
-    </p>
-
-    <p>
-      如果您有任何问题或建议，请到
-      <a href="https://bsbc.pages.dev/f">
-        社区版问题反馈
-      </a>
-      提出。
-    </p>
-
-    <p style="margin-bottom: 0; margin-top: 0" class="bigText center">
-      请查看下面的选项：
-    </p>
-
-    <p class="smallText">
-      本插件只默认启用了部分最重要的功能，如果您想跳过视频开场结尾动画，或使用其他高级功能，请在下方开启。您也可以自定插件显示的内容。
-    </p>
-
-    <iframe class="optionsFrame" src="../options/options.html#embed" style="border: none"></iframe>
-
-    <h1>使用指南</h1>
-
-    <p class="projectPreview">
-
-      被标记的广告片段会在视频进度条中显示，并在播放时自动跳过。您也可以点击插件图标打开弹窗查看预览。
-
-      <br />
-      <br />
-
-      当跳过广告片段时，会弹出提醒。如果您认为该片段的时间或类别有误，请点击差评！您也可以在插件弹窗中投票。
-    </p>
-
-    <h1>创建片段</h1>
-
-    <p class="projectPreview">
-
-      您可以使用播放器下方的按钮，或者插件弹窗中的“片段现在开始”按钮提交片段。
-
-      <br />
-      <br />
-
-      点击播放按钮标记片段开始，点击停止按钮完成标记片段。您可以一次提交多个片段。点击上传按钮会提交片段。点击垃圾桶按钮会删除片段。
-
-    </p>
-
-    <h1>编辑片段</h1>
-
-    <p class="projectPreview">
-
-      您可以在弹窗中详细编辑片段，修改开始和结束时间，选择片段的类型等等。
-
-    </p>
-
-    <h1>快捷键</h1>
-
-    <p>插件常用功能支持自定义快捷键，您可以在选项页面中修改</p>
-
-    <h1>提供数据接口吗？我能下载数据库吗？</h1>
-
-    <p>
-      <a href="https://github.com/hanydd/BilibiliSponsorBlock/wiki/API">上游 API 参考（不代表社区端均支持）</a>
-      ，也可以参考
-      <a href="https://wiki.sponsor.ajay.app/w/API_Docs">原项目文档</a>
-    </p>
-
-    <p>社区版公开经核验的<a href="https://yingluom.github.io/a/">匿名标注快照</a>，支持在<a href="https://bsbc.pages.dev/m">本机或 NAS 运行只读镜像</a>，也可在<a href="https://yingluom.github.io/n/">节点测速页</a>测试线路。详情见<a href="https://yingluom.github.io/zh-CN/privacy/">隐私与数据说明</a>。</p>
-
-    <h1>更新和源代码</h1>
-
-    <p>
-      源代码见GitHub项目页面：
-
-    <p>
-      浏览器插件：
-      <a href="https://github.com/yingluom/BilibiliSponsorBlock">
-        https://github.com/yingluom/BilibiliSponsorBlock
-      </a>
-    </p>
-    <p>
-
-      服务端：
-      <a href="https://github.com/yingluom/BilibiliSponsorBlock/tree/community-maintained/worker">
-        https://github.com/yingluom/BilibiliSponsorBlock/tree/community-maintained/worker
-      </a>
-    </p>
-    </p>
-
-    <h1>致谢</h1>
-
-    <p>
-      感谢所有提交片段的用户，您的贡献赋予了这个项目意义！
-    </p>
-
-    <p>
-      感谢原插件
-      <a href="https://sponsor.ajay.app/">SponsorBlock</a>
-      和它的创建者
-      <a href="https://github.com/ajayyy">Ajay</a>
-    </p>
-
-    <div class="divider"></div>
-
-    <p style="text-align: center">
-      本项目在 GPL3.0 开源协议下发布
-      <br />
-      <a href="/oss-attribution/attribution.txt">Open Source Licenses</a>
-    </p>
-  </div>
+<body class="sponsorBlockPageBody">
+    <header>
+        <img src="../icons/IconSponsorBlocker.svg" width="36" height="36" alt="" />
+        <strong>__MSG_fullName__</strong>
+        <a data-site href="https://yingluom.github.io/">__MSG_guideSite__ ↗</a>
+    </header>
+    <main>
+        <section class="intro">
+            <div>
+                <h1>__MSG_guideTitle__</h1>
+                <p>__MSG_guideIntro__</p>
+                <div class="actions">
+                    <a class="primary" href="../options/options.html#behavior">__MSG_guideSettings__</a>
+                    <a href="https://yingluom.github.io/v/" target="_blank" rel="noopener">__MSG_guideTry__ ↗</a>
+                </div>
+            </div>
+            <div class="timeline" aria-hidden="true">
+                <svg viewBox="0 0 240 104" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M60 66 C60 12 162 12 162 66 M153 57 L162 66 171 57"/>
+                    <path opacity=".22" stroke-width="6" d="M10 82h220"/>
+                    <path stroke-width="6" d="M10 82h50"/>
+                    <path class="segment" stroke-width="6" d="M68 82h86"/>
+                    <circle cx="60" cy="82" r="6" fill="currentColor"/>
+                    <path fill="currentColor" stroke="none" d="M104 41v20l16-10z"/>
+                </svg>
+            </div>
+        </section>
+        <section class="steps" aria-label="__MSG_guideTitle__">
+            <article>
+                <h2>__MSG_guidePlayback__</h2>
+                <p>__MSG_guidePlaybackText__</p>
+                <a href="../options/options.html#keybinds">__MSG_guideShortcuts__ →</a>
+            </article>
+            <article>
+                <h2>__MSG_guideAdd__</h2>
+                <p>__MSG_guideAddText__</p>
+                <a href="../contributions/index.html">__MSG_guideContributions__ →</a>
+            </article>
+            <article>
+                <h2>__MSG_guideBackup__</h2>
+                <p>__MSG_guideBackupText__</p>
+                <a href="../options/options.html#import">__MSG_guideBackupAction__ →</a>
+            </article>
+        </section>
+        <section class="resources">
+            <h2>__MSG_guideData__</h2>
+            <nav aria-label="__MSG_guideData__">
+                <a data-site="u/" href="https://yingluom.github.io/u/">__MSG_guideHealth__</a>
+                <a data-site="n/" href="https://yingluom.github.io/n/">__MSG_nodeCompareTitle__</a>
+                <a href="https://yingluom.github.io/a/">__MSG_offlineSnapshotDownload__</a>
+                <a href="https://yingluom.github.io/m/">__MSG_guideMirror__</a>
+                <a data-site="privacy/" href="https://yingluom.github.io/zh-CN/privacy/">__MSG_guidePrivacy__</a>
+                <a href="https://yingluom.github.io/f/">__MSG_communityFeedback__</a>
+            </nav>
+        </section>
+    </main>
+    <footer>
+        <p>__MSG_guideCredit__ <a href="https://github.com/hanydd/BilibiliSponsorBlock">hanydd</a> ·
+            <a href="https://sponsor.ajay.app/">SponsorBlock</a> · <a href="https://github.com/ajayyy">Ajay</a></p>
+        <div class="links">
+            <a href="https://github.com/yingluom/BilibiliSponsorBlock">GitHub</a>
+            <a href="https://github.com/yingluom/BilibiliSponsorBlock/tree/community-maintained/worker">__MSG_guideServer__</a>
+            <a href="https://github.com/hanydd/BilibiliSponsorBlock/wiki/API">__MSG_guideApi__</a>
+            <a href="https://wiki.sponsor.ajay.app/w/API_Docs">SponsorBlock API</a>
+            <a href="../LICENSE">GPL-3.0</a>
+            <a href="../oss-attribution/attribution.txt">__MSG_guideLicenses__</a>
+        </div>
+    </footer>
 </body>
+</html>

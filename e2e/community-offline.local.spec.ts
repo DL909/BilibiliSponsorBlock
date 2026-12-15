@@ -4,6 +4,23 @@ import { writeSyncStorage } from "./support/extensionStorage";
 import { routeMockBilibiliVideoPage, setMockVideoTime, getMockVideoTime } from "./support/bilibiliPage";
 import { waitForBilibiliContentScript } from "./support/submissionNotice";
 
+test("@local-server reports storage errors instead of claiming that offline data is empty", async ({
+    extensionId, extensionPage: page, extensionServiceWorker: worker,
+}) => {
+    await worker.evaluate(() => chrome.storage.local.set({ communityUiLanguage: "en" }));
+    await page.addInitScript(() => {
+        const open = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function (...args: Parameters<typeof open>) {
+            if (args[0] === "bsb_offline_snapshot") throw new DOMException("Blocked", "SecurityError");
+            return open.apply(this, args);
+        };
+    });
+    await page.goto(`chrome-extension://${extensionId}/options/options.html#experiment`);
+    await expect(page.locator("#offlineSnapshotStatus")).toContainText("Could not read offline data");
+    await expect(page.locator("#clearOfflineSnapshotBtn")).toBeDisabled();
+    await expect(page.locator("#exportOfflineSnapshotBtn")).toBeDisabled();
+});
+
 test("@local-server keeps the previous snapshot on a failed replacement and skips only during outages", async ({
     extensionId, extensionPage: page, extensionServiceWorker: worker, extensionContext, sendContentMessage,
 }) => {
@@ -25,17 +42,27 @@ test("@local-server keeps the previous snapshot on a failed replacement and skip
     const exportBtn = page.locator("#exportOfflineSnapshotBtn");
     const clear = page.locator("#clearOfflineSnapshotBtn");
     await expect(status).toHaveAttribute("aria-busy", "false");
-    await input.setInputFiles(archive ?? csv("ok.csv", `${bvid},${cid},51.138,65.063,sponsor\n`));
+    const sample = `${bvid},${cid},51.138,65.063,sponsor\n`;
+    await input.setInputFiles(archive ?? csv("ok.csv", sample + sample));
     const hasSnapshot = async () => {
         await expect(status).toHaveAttribute("aria-busy", "false", { timeout: 90_000 });
         await expect(status).toContainText(count.toLocaleString("en-US"));
         await expect(clear).toBeEnabled();
     };
     await hasSnapshot();
+    if (!archive) await expect(status).toContainText("Duplicates removed (1)");
+    await expect(status).toContainText("Imported");
     const initial = await status.textContent();
+    const problem = page.locator("#offlineSnapshotProblem");
+    await input.setInputFiles(csv("broken.csv", sample + "\ntruncated\ninvalid\n"));
+    await expect(problem).toContainText("Invalid rows found (2), starting at line 4");
+    await expect(problem).not.toContainText("truncated");
+    await hasSnapshot();
+    await expect(status).toHaveText(initial);
     await input.setInputFiles(csv("empty.csv", ""));
     await hasSnapshot();
     await expect(status).toHaveText(initial);
+    await expect(problem).toContainText("empty");
 
     // Fail after the first batch was written. A clear-then-commit import would lose the old pack.
     await page.evaluate(() => {
@@ -52,6 +79,7 @@ test("@local-server keeps the previous snapshot on a failed replacement and skip
     const more = Array.from({ length: 2100 }, (_, i) => `${bvid},${i + 1},10,15,sponsor\n`).join("");
     await input.setInputFiles(csv("too-large.csv", more));
     await hasSnapshot();
+    await expect(problem).toContainText("available storage");
     await page.reload();
     await hasSnapshot();
     await expect(status).toHaveText(initial);

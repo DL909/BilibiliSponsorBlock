@@ -1,26 +1,21 @@
-import { initUiLocale } from "./utils/uiLocale";
+import { getUiLanguage, initUiLocale } from "./utils/uiLocale";
 import Config from "./config";
-import { showDonationLink } from "./config/configUtils";
 import { waitFor } from "./utils/";
 import { localizeHtmlPage } from "./utils/setup";
-
-if (document.readyState === "complete") {
-    init();
-} else {
-    document.addEventListener("DOMContentLoaded", init);
-}
 
 async function init() {
     await initUiLocale();
     localizeHtmlPage();
-
+    const language = getUiLanguage().toLowerCase().replace("_", "-");
+    const locale = /^(en|ja)\b/.exec(language)?.[1] ??
+        (/^zh-(tw|hk|mo|hant)\b/.test(language) ? "zh-TW" : "zh-CN");
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-site]")) {
+        const route = link.dataset.site;
+        const prefix = locale !== "zh-CN" || route === "privacy/" ? locale + "/" : "";
+        link.href = "https://yingluom.github.io/" + prefix + route;
+    }
     await waitFor(() => Config.config !== null);
-
-    if (!Config.config.darkMode) {
-        document.documentElement.setAttribute("data-theme", "light");
-    }
-
-    if (!showDonationLink()) {
-        document.getElementById("sbDonate").style.display = "none";
-    }
+    document.documentElement.dataset.theme = Config.config.darkMode ? "dark" : "light";
 }
+
+void init();

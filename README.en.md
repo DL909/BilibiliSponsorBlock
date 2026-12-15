@@ -41,7 +41,7 @@
 | **Edge** | [**Install via Chrome Store**][ch] · [Edge ZIP][release] | Desktop Edge installs directly from the Chrome Store, or use `Edge-*.zip` from Releases. |
 | **Offline ZIP** | [Chrome ZIP][chrome] · [Releases][release] | Extract to a fixed folder and load unpacked; overwrite and click **Reload** to update without uninstalling. |
 
-See [Compatibility][compat] for platform notes. Manual ZIP builds let you pick an update check cadence (`daily` / `weekly` / `off`) in Settings.
+Browsers update store installations after the store reviews each release. For manual installs, choose daily or weekly checks in Settings, or turn reminders off. Download the Chrome or Edge ZIP that matches your original package. See [Compatibility][compat].
 
 > **Adapted Third-Party Clients**: [yzhao-iop/PiliPlus](https://github.com/yzhao-iop/PiliPlus) (mobile / Flutter) is independently maintained by a community contributor and integrates with the community backend (not an official build of this repository).
 
@@ -49,13 +49,15 @@ See [Compatibility][compat] for platform notes. Manual ZIP builds let you pick a
 
 ## 2. UI & Features
 
+> **Development preview after 1.0.7.3** — Select the magnifying glass in Settings and search for “offline”, “connections” or “shortcuts”. Use ↑ ↓ to select, Enter to jump and Esc to close. Searches stay on your device. Offline imports show how many duplicates were removed. If a row is invalid, the extension identifies the first affected line and keeps your previous data.
+
 Try the [sample marked video][demo] (starts at `0:47`, skips around `0:51` → `1:05`) or watch the [demo recording][demo-mp4] ([local MP4](docs/media/demo.mp4)).
 
 - **Skip Notice**: Shows category, **Unskip (`Enter`)**, pauseable countdown, vote/edit controls, and **Hide**; overlapping notices stack cleanly.
   [![Player skip notice](docs/media/skip-notice.png)](docs/media/skip-notice.png)
 - **Popup & Per-Uploader Rules**: Inspect video segments or expand **UP Intro / Outro** to skip a channel's fixed intro/outro seconds (saved locally, never sent to telemetry).
   <p><img src="docs/media/popup.png" alt="Extension popup and per-uploader intro/outro bar" width="340" /></p>
-- **Settings**: Configure per-category actions (auto-skip, fast-forward, manual skip), timeline colors, UP rules, allowlists, reupload linking, and 4 UI languages.
+- **Settings** lets you choose how to handle each segment category, change timeline colors, manage creator rules and allowlists, and link reuploads.
   [![Extension settings](docs/media/settings.png)](docs/media/settings.png)
 - [Community data](https://yingluom.github.io/en/c/) shows today's activity and all-time totals. Pick 7 or 14 days and choose **Export daily CSV** to save submissions, submitters, skips and minutes saved. Missing days have blank cells.
 - [Service status](https://yingluom.github.io/en/u/) shows your connection alongside the last 48 server checks. [Speedtest][speedtest] contacts the default local mirror only when you select it.
@@ -75,7 +77,7 @@ Try the [sample marked video][demo] (starts at `0:47`, skips around `0:51` → `
 
 - **Firefox submission errors.** For 403, enable community contributions in the popup. Older releases can report 502 even after authorization. Update to 1.0.7.3 or later and reload the video page.
 - **Keep settings backups private.** They can include your community identity and local name. Only share anonymous segment data.
-- **Reloaded ZIP still shows the old version?** Check the loaded path in `chrome://extensions` **Details** so the new ZIP overwrites the exact folder containing `manifest.json`.
+- **Still seeing the old ZIP version?** Open **Details** at `chrome://extensions` or `edge://extensions`. Overwrite the loaded folder containing `manifest.json`, select **Reload**, then refresh open Bilibili tabs.
 - **Migrating settings and ID**: Export your primary config under **Settings → Backup** and import it on the new machine.
 - **Privacy**: Lookups send only BV ID and video part; local UP rules and the 1-hour offline cache never leave your device; skip counts send only segment IDs and can be disabled. See [Privacy][privacy].
 

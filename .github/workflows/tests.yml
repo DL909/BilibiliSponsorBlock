@@ -19,7 +19,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-          fetch-depth: 0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
@@ -33,17 +32,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps --no-shell chromium
       - name: Run original-client browser tests against their simulated service
-        run: |
-          set -eu
-          backup="$(mktemp -d)"
-          cp config.json "$backup/config.json"
-          cp ota/servers.json "$backup/servers.json"
-          cp manifest/chrome-manifest-extra.json "$backup/chrome-manifest-extra.json"
-          trap 'cp "$backup/config.json" config.json; cp "$backup/servers.json" ota/servers.json; cp "$backup/chrome-manifest-extra.json" manifest/chrome-manifest-extra.json' EXIT
-          git show 24ece0749f4684726935ae8d26684736c8176a11:config.json.example > config.json
-          git show 24ece0749f4684726935ae8d26684736c8176a11:ota/servers.json > ota/servers.json
-          git show 24ece0749f4684726935ae8d26684736c8176a11:manifest/chrome-manifest-extra.json > manifest/chrome-manifest-extra.json
-          npm run test:e2e
+        run: npm run test:e2e
 
       - name: Upload results on fail
         if: ${{ failure() }}

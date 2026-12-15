@@ -6,14 +6,17 @@ import { openEmbeddedPopup } from "./support/popup";
 import { waitForBilibiliContentScript } from "./support/submissionNotice";
 
 const api = "https://api.github.com/repos/yingluom/BilibiliSponsorBlock/releases/latest";
-const chromeAsset = "Chrome-community-stats.zip";
+const edge = process.env.BSB_E2E_BROWSER === "edge";
+const asset = (tag: string) => edge
+    ? "Edge-BilibiliSponsorBlock-Community-" + tag.slice("community-".length) + ".zip"
+    : "Chrome-community-stats.zip";
 const [major, minor, patch] = version.split(".").map(Number);
 const currentTag = `community-${version}`;
 const nextTag = `community-${major}.${minor}.${patch + 1}`;
-const downloadUrl = (tag: string) => `https://github.com/yingluom/BilibiliSponsorBlock/releases/download/${tag}/${chromeAsset}`;
+const downloadUrl = (tag: string) => `https://github.com/yingluom/BilibiliSponsorBlock/releases/download/${tag}/${asset(tag)}`;
 const release = (tag: string) => ({
     draft: false, prerelease: false, tag_name: tag,
-    assets: [{ name: chromeAsset, state: "uploaded", browser_download_url: downloadUrl(tag) }],
+    assets: [{ name: asset(tag), state: "uploaded", browser_download_url: downloadUrl(tag) }],
 });
 
 test("offers the trusted ZIP in four languages and does not downgrade", async ({extensionContext, extensionId, extensionPage: page}) => {
@@ -38,6 +41,8 @@ test("offers the trusted ZIP in four languages and does not downgrade", async ({
         await check.click();
         await expect(result).toHaveText(message);
         await expect(download).toHaveAttribute("href", downloadUrl(nextTag));
+        await expect(download).toContainText(edge ? "Edge" : "Chrome");
+        await expect(page.locator("#communityGitHubUpdate details small")).toContainText(edge ? "edge://extensions" : "chrome://extensions");
     }
     for (const [tag, expected] of [
         [currentTag, "You have the latest release."],
@@ -62,7 +67,7 @@ test("offers the trusted ZIP in four languages and does not downgrade", async ({
         { ...release(nextTag), prerelease: true },
         { ...release(nextTag), assets: [] },
         { ...release(nextTag), assets: [
-            { name: chromeAsset, state: "uploaded", browser_download_url: "https://example.org/bad.zip" },
+            { name: asset(nextTag), state: "uploaded", browser_download_url: "https://example.org/bad.zip" },
         ] },
     ]) {
         body = invalid;
@@ -75,6 +80,35 @@ test("offers the trusted ZIP in four languages and does not downgrade", async ({
     await check.click();
     await expect(result).toHaveText("Could not verify the latest release. Try again later.");
     await expect(download).toBeHidden();
+});
+
+test("a manual check refreshes the popup cache without changing the check interval", async ({
+    extensionContext, extensionId, extensionPage: page, extensionServiceWorker: worker,
+}) => {
+    let tag = nextTag;
+    let status = 200;
+    await extensionContext.route(api, route => route.fulfill({
+        status, json: release(tag), headers: { "Access-Control-Allow-Origin": "*" },
+    }));
+    await page.goto(`chrome-extension://${extensionId}/options/options.html`);
+    const check = page.locator("#communityUpdateCheck");
+    const interval = page.locator("#communityUpdateCadence");
+    await interval.selectOption("off");
+    const read = () => worker.evaluate(async () => (await chrome.storage.local.get("communityLatestRelease")).communityLatestRelease);
+    await check.click();
+    await expect(page.locator("#communityUpdateDownload")).toBeVisible();
+    const cached = await read();
+    expect(cached).toMatchObject({ target: edge ? "edge" : "chrome", version, tag, retry: false });
+    status = 429;
+    await check.click();
+    await expect(check).toBeEnabled();
+    expect(await read()).toEqual(cached);
+    status = 200;
+    tag = currentTag;
+    await check.click();
+    await expect(check).toBeEnabled();
+    expect((await read()).tag).toBeUndefined();
+    await expect(interval).toHaveValue("off");
 });
 
 test("offers a verified update in the video popup and reuses its local check", async ({

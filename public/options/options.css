@@ -1361,6 +1361,11 @@ svg {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+@media (max-width: 380px) {
+    #navigation .tab-heading { font-size: 13px; }
+    #navigation .nav-icon { width: 1em; height: 1em; margin-inline-end: .3em; }
+    #menubar #title .title-text { font-size: 15px; font-weight: 600; }
+}
 
 .server-comparison {
     margin-top: 12px;
@@ -1551,9 +1556,17 @@ svg {
 }
 .offline-snapshot-status {
     margin: 8px 0 10px;
+    overflow-wrap: anywhere;
     font-size: 13px;
     color: var(--description);
     font-variant-numeric: tabular-nums;
+}
+#offlineSnapshotProblem {
+    margin: 8px 0 12px;
+    padding: 8px 12px;
+    border-inline-start: 3px solid var(--server-node-unavailable);
+    color: var(--title);
+    line-height: 1.5;
 }
 .offline-snapshot-actions {
     display: flex;
@@ -1565,4 +1578,111 @@ a.option-button {
     text-decoration: none;
     display: inline-flex;
     align-items: center;
+}
+
+#openSettingsSearch, #settingsSearchDialog button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    border: 0;
+    background: transparent;
+    color: var(--description);
+    padding: 7px;
+    cursor: pointer;
+}
+#openSettingsSearch svg, #settingsSearchDialog svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    fill: none;
+}
+#openSettingsSearch:hover, #settingsSearchDialog button:hover {
+    background: var(--selected-fill);
+    color: var(--selected-ink);
+}
+@media (min-width: 1041px) {
+    #openSettingsSearch {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+        gap: 9px;
+        padding-inline: 10px;
+        margin-top: 15px;
+        font-size: 14px;
+        border: 1px solid var(--border-color);
+        background: var(--background);
+    }
+}
+@media (max-width: 1040px) {
+    #openSettingsSearch span { display: none; }
+}
+@media (max-width: 640px) {
+    #menubar #title { grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 5px; }
+}
+#settingsSearchDialog {
+    padding: 0;
+    width: min(510px, 92vw);
+    max-width: none;
+    margin: min(15vh, 128px) auto auto;
+    border-radius: 16px;
+    background: var(--dialog-background);
+    color: var(--title);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 18px 70px rgba(7, 25, 47, .23);
+    text-align: start;
+}
+#settingsSearchDialog::backdrop { background: rgba(12, 23, 37, .44); }
+#settingsSearchDialog .search-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 10px 18px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--selected-ink);
+}
+#settingsSearchDialog .search-header:focus-within { border-bottom-color: var(--server-node-active); }
+#settingsSearch {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    outline: none;
+    color: inherit;
+    font-size: 16px;
+}
+#settingsSearch::placeholder, #settingsSearchDialog p, #settingsResults small { color: var(--description); }
+#settingsSearchDialog p { margin: 18px; font-size: 14px; }
+#settingsResults {
+    max-height: min(55vh, 390px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+}
+#settingsResults:empty { display: none; }
+#settingsResults [role="option"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--title);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+#settingsResults small { max-width: 40%; flex: none; font-size: 12px; }
+#settingsResults [role="option"]:hover { background: var(--tab-button-hover); }
+#settingsResults [role="option"][aria-selected="true"] { background: var(--selected-fill); color: var(--selected-ink); }
+.settings-match:focus {
+    outline: 2px solid var(--server-node-active);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    #settingsSearchDialog[open] { animation: settings-reveal .15s ease-out; }
 }

@@ -114,6 +114,8 @@ test("parseSnapshotCsv validates header, filters bad rows, and deduplicates", ()
 
     const parsed = parseSnapshotCsv(csv);
     expect(parsed.segmentCount).toBe(2);
+    expect(parsed.duplicateRows).toBe(1);
+    expect(parsed.firstInvalidLine).toBe(5);
     expect(parsed.skippedRows).toBe(4);
     expect(parsed.byVideoPart.get("BV1MAe8zYEch:31872453235")).toEqual([
         [10.5, 25, "sponsor"],
@@ -121,6 +123,20 @@ test("parseSnapshotCsv validates header, filters bad rows, and deduplicates", ()
     ]);
 
     expect(() => parseSnapshotCsv("wrong,header\n")).toThrow(/Invalid CSV header/);
+});
+
+test("snapshot diagnostics count exact duplicates separately and retain different parts and categories", () => {
+    const data = parseSnapshotCsv([
+        "", "videoID,cid,startTime,endTime,category", "",
+        "BV1MAe8zYEch,123,10,20,sponsor",
+        "BV1MAe8zYEch,123,10.0,20.00,sponsor",
+        "BV1MAe8zYEch,123,10,20,intro",
+        "BV1MAe8zYEch,124,10,20,sponsor",
+        "BV1MAe8zYEch,123,10.01,20,sponsor",
+        "truncated", "invalid,1,10,20,intro",
+    ].join("\r\n"));
+    expect(data).toMatchObject({ segmentCount: 4, duplicateRows: 1, skippedRows: 2, firstInvalidLine: 9 });
+    expect(data.byVideoPart.size).toBe(2);
 });
 
 test("extractCsvTextFromBytes decodes CSV, stored ZIP, deflated ZIP, and GZIP", async () => {

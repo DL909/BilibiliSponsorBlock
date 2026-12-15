@@ -16,7 +16,10 @@ function isEdgeStoreInstall(): boolean {
         Boolean(chrome.runtime?.getManifest().update_url?.includes("edge.microsoft.com/extensionwebstorebase/v1/crx"));
 }
 
-const assetName = "Chrome-community-stats.zip";
+// Follow the installed package even if a Chromium browser reports a different user agent.
+declare const __BSB_EDGE__: boolean;
+type ZipTarget = "chrome" | "edge";
+const zipTarget: ZipTarget = typeof __BSB_EDGE__ !== "undefined" && __BSB_EDGE__ ? "edge" : "chrome";
 export const latestReleaseApi = `https://api.github.com/repos/${repository}/releases/latest`;
 
 function versionParts(tag: unknown): number[] | null {
@@ -30,13 +33,16 @@ function versionParts(tag: unknown): number[] | null {
 type Release = { tag_name?: unknown; draft?: unknown; prerelease?: unknown; assets?: unknown };
 type Update = { kind: "error" | "current" | "ahead" } | { kind: "available"; tag: string; url: string };
 
-export function inspectRelease(value: unknown): Update {
+export function inspectRelease(value: unknown, target: ZipTarget = zipTarget): Update {
     if (!value || typeof value !== "object") return { kind: "error" };
     const release = value as Release;
     const tag = release.tag_name;
     const remote = versionParts(tag);
     if (!remote || typeof tag !== "string" || release.draft !== false ||
         release.prerelease !== false || !Array.isArray(release.assets)) return { kind: "error" };
+    const assetName = target === "edge"
+        ? `Edge-BilibiliSponsorBlock-Community-${tag.slice("community-".length)}.zip`
+        : "Chrome-community-stats.zip";
     const url = `https://github.com/${repository}/releases/download/${tag}/${assetName}`;
     if (!release.assets.some(asset => asset?.name === assetName &&
         asset?.state === "uploaded" && asset?.browser_download_url === url)) return { kind: "error" };
@@ -52,7 +58,7 @@ const hour = 60 * 60 * 1000;
 
 // A data snapshot may temporarily own GitHub's "latest" pointer.
 // Keep the same repository, channel and asset validation on the fallback route.
-export function inspectExtensionReleases(list: unknown): Update {
+export function inspectExtensionReleases(list: unknown, target: ZipTarget = zipTarget): Update {
     if (!Array.isArray(list)) return { kind: "error" };
     let bestVersion: number[] | undefined;
     let best: Update = { kind: "error" };
@@ -62,7 +68,7 @@ export function inspectExtensionReleases(list: unknown): Update {
         const difference = bestVersion ? parts.map((v, i) => v - bestVersion[i]).find(v => v !== 0) : 1;
         if (difference > 0) {
             bestVersion = parts;
-            best = inspectRelease(release);
+            best = inspectRelease(release, target);
         }
     }
     return best;
@@ -73,7 +79,7 @@ async function fetchGitHubUpdate(): Promise<Update> {
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
         const options: RequestInit = {
-            credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+            credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store",
             signal: controller.signal,
         };
         const response = await fetch(latestReleaseApi, options);
@@ -92,7 +98,7 @@ async function fetchGitHubUpdate(): Promise<Update> {
 }
 
 type PopupUpdate = { tag: string; releaseUrl: string };
-type StoredUpdate = { checkedAt: number; version: string; tag?: string; retry?: boolean };
+type StoredUpdate = { checkedAt: number; version: string; target?: ZipTarget; tag?: string; retry?: boolean };
 export type UpdateCadence = "daily" | "weekly" | "off";
 
 function getUpdateCadence(): UpdateCadence {
@@ -104,6 +110,23 @@ export function dismissPopupUpdate(tag: string): void {
     if (Config.config) {
         Config.config.dismissedUpdateTag = tag;
     }
+}
+
+async function checkZipUpdate(manual: boolean): Promise<Update> {
+    const checkedAt = Date.now();
+    const result = await fetchGitHubUpdate();
+    // A failed manual retry must not erase an earlier verified update.
+    if (manual && result.kind === "error") return result;
+    const check: StoredUpdate = {
+        checkedAt, version, target: zipTarget, retry: result.kind === "error",
+        ...(result.kind === "available" ? { tag: result.tag } : {}),
+    };
+    try {
+        await chrome.storage.local.set({ [updateCacheKey]: check });
+    } catch {
+        // The settings page can still display the verified result without a cache.
+    }
+    return result;
 }
 
 export async function getPopupUpdate(): Promise<PopupUpdate | null> {
@@ -122,11 +145,10 @@ export async function getPopupUpdate(): Promise<PopupUpdate | null> {
     const now = Date.now();
     const intervalHours = cadence === "weekly" ? 24 * 7 : 24;
     let tag = cached?.tag;
-    if (cached?.version !== version || !(cached.checkedAt <= now && now - cached.checkedAt < hour * (cached.retry ? 1 : intervalHours))) {
-        const update = await fetchGitHubUpdate();
+    if (cached?.version !== version || (cached.target ?? "chrome") !== zipTarget ||
+        !(cached.checkedAt <= now && now - cached.checkedAt < hour * (cached.retry ? 1 : intervalHours))) {
+        const update = await checkZipUpdate(false);
         tag = update.kind === "available" ? update.tag : undefined;
-        const check: StoredUpdate = { checkedAt: now, version, retry: update.kind === "error", ...(tag ? { tag } : {}) };
-        await chrome.storage.local.set({ [updateCacheKey]: check }).catch(() => undefined);
     }
     if (!tag || tag === Config.config?.dismissedUpdateTag) return null;
     const remote = versionParts(tag);
@@ -182,6 +204,9 @@ export function setupGitHubUpdate(): void {
         return;
     }
 
+    download.textContent = uiMessage("communityUpdateDownload", zipTarget === "edge" ? "Edge" : "Chrome");
+    const help = document.querySelector<HTMLElement>("#communityGitHubUpdate details small");
+    if (help) help.textContent = uiMessage("communityUpdateHelp", zipTarget + "://extensions");
     if (cadenceSelect && Config.config) {
         cadenceSelect.value = getUpdateCadence();
         cadenceSelect.addEventListener("change", () => {
@@ -196,7 +221,7 @@ export function setupGitHubUpdate(): void {
         download.removeAttribute("href");
         status.textContent = uiMessage("communityUpdateChecking");
         try {
-            const result = await fetchGitHubUpdate();
+            const result = await checkZipUpdate(true);
             if (result.kind === "available" && "url" in result) {
                 status.textContent = uiMessage("communityUpdateAvailable", result.tag);
                 download.href = result.url;

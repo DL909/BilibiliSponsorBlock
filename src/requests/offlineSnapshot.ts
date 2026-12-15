@@ -24,6 +24,7 @@ export interface OfflineSnapshotMeta {
     importedAt: number;
     segmentCount: number;
     videoCount: number;
+    duplicateRows?: number;
 }
 
 type CompactSegment = [number, number, string];
@@ -37,6 +38,14 @@ export interface ParsedSnapshotData {
     byVideoPart: Map<string, CompactSegment[]>;
     segmentCount: number;
     skippedRows: number;
+    duplicateRows: number;
+    firstInvalidLine?: number;
+}
+
+export class InvalidSnapshotRowsError extends Error {
+    constructor(readonly count: number, readonly line: number) {
+        super("Invalid snapshot rows");
+    }
 }
 
 function deterministicUuid(bvId: string, cid: string, start: number, end: number, category: string): SegmentUUID {
@@ -190,19 +199,17 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
     const byVideoPart = new Map<string, CompactSegment[]>();
     let segmentCount = 0;
     let skippedRows = 0;
+    let firstInvalidLine: number | undefined;
 
     for (let i = headerIndex + 1; i < lines.length; i++) {
         const line = lines[i].trim();
         if (!line) continue;
         const parts = line.split(",");
-        if (parts.length !== 5) {
-            skippedRows++;
-            continue;
-        }
         const [videoID, cid, rawStart, rawEnd, category] = parts;
         const startTime = Number(rawStart);
         const endTime = Number(rawEnd);
         if (
+            parts.length !== 5 ||
             !/^BV[A-Za-z0-9]{10}$/.test(videoID) ||
             !/^[1-9][0-9]{0,19}$/.test(cid) ||
             !rawStart.trim() || !rawEnd.trim() ||
@@ -212,6 +219,7 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
             endTime <= startTime ||
             !ALLOWED_CATEGORIES.has(category)
         ) {
+            firstInvalidLine ??= i + 1;
             skippedRows++;
             continue;
         }
@@ -226,6 +234,7 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
     }
 
     // Allocate a temporary set only for parts with more than one interval.
+    let duplicateRows = 0;
     for (const [key, list] of byVideoPart) {
         if (list.length < 2) continue;
         const seen = new Set<string>();
@@ -235,10 +244,10 @@ export function parseSnapshotCsv(csvText: string): ParsedSnapshotData {
             seen.add(id);
             return true;
         });
-        segmentCount -= list.length - unique.length;
+        duplicateRows += list.length - unique.length;
         byVideoPart.set(key, unique);
     }
-    return { byVideoPart, segmentCount, skippedRows };
+    return { byVideoPart, segmentCount: segmentCount - duplicateRows, skippedRows, duplicateRows, firstInvalidLine };
 }
 
 function openSnapshotDb(): Promise<IDBDatabase> {
@@ -265,30 +274,20 @@ function openSnapshotDb(): Promise<IDBDatabase> {
 function txDone(tx: IDBTransaction): Promise<void> {
     return new Promise((resolve, reject) => {
         tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
-        tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+        tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB transaction aborted", "AbortError"));
+        tx.onerror = event => reject(tx.error ?? (event.target as IDBRequest)?.error ?? new DOMException("IndexedDB transaction failed"));
     });
 }
 
 export async function getOfflineSnapshotMeta(): Promise<OfflineSnapshotMeta | null> {
-    if (typeof indexedDB === "undefined") return null;
+    const db = await openSnapshotDb();
     try {
-        const db = await openSnapshotDb();
-        try {
-            const tx = db.transaction(STORE_META, "readonly");
-            const store = tx.objectStore(STORE_META);
-            const result = await new Promise<OfflineSnapshotMeta | undefined>((resolve, reject) => {
-                const req = store.get(META_KEY);
-                req.onsuccess = () => resolve(req.result as OfflineSnapshotMeta | undefined);
-                req.onerror = () => reject(req.error);
-            });
-            await txDone(tx);
-            return result ?? null;
-        } finally {
-            db.close();
-        }
-    } catch {
-        return null;
+        const tx = db.transaction(STORE_META, "readonly");
+        const req = tx.objectStore(STORE_META).get(META_KEY);
+        await txDone(tx);
+        return req.result ?? null;
+    } finally {
+        db.close();
     }
 }
 
@@ -312,7 +311,8 @@ export async function importOfflineSnapshotBytes(
 ): Promise<OfflineSnapshotMeta> {
     const csvText = await extractCsvTextFromBytes(bytes);
     const parsed = parseSnapshotCsv(csvText);
-    if (!parsed.segmentCount || parsed.skippedRows) throw new Error("Invalid snapshot rows");
+    if (parsed.skippedRows) throw new InvalidSnapshotRowsError(parsed.skippedRows, parsed.firstInvalidLine);
+    if (!parsed.segmentCount) throw new Error("Invalid snapshot rows");
     const db = await openSnapshotDb();
     try {
         const meta: OfflineSnapshotMeta = {
@@ -321,6 +321,7 @@ export async function importOfflineSnapshotBytes(
             importedAt: Date.now(),
             segmentCount: parsed.segmentCount,
             videoCount: parsed.byVideoPart.size,
+            duplicateRows: parsed.duplicateRows,
         };
         // Keep the replacement atomic. Queue a bounded batch while the transaction is active.
         const tx = db.transaction([STORE_VIDEOS, STORE_META], "readwrite");
