@@ -4,7 +4,7 @@ import "content-scripts-register-polyfill";
 import Config from "./config";
 import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
-import { callAPI, importCommunityIdentity, serverRouter } from "./requests/background-request-proxy";
+import { callAPI, importCommunityIdentity, readCommunitySummary, serverRouter } from "./requests/background-request-proxy";
 import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
 import { clearSegmentsCacheBackground, getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
@@ -70,7 +70,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
             unregisterFirefoxContentScript(request.id);
             return false;
         case "importCommunityIdentity":
-            importCommunityIdentity(request.identity).then(
+            importCommunityIdentity(request.identity, request.base).then(
                 (applied) => callback(applied),
                 () => callback(false)
             );
@@ -229,6 +229,10 @@ function setupBackgroundRequestProxy() {
             return true;
         }
         if (request.message === "sendRequest") {
+            if (request.type === "GET" && request.endpoint === "/api/userInfo" && request.existingCommunityBase) {
+                readCommunitySummary(request.existingCommunityBase).then(callback, () => callback(null));
+                return true;
+            }
             const contributionRequest = request.type === "GET" && ["/api/contributionStats", "/api/communityStats"].includes(request.endpoint);
             const apiRequest = contributionRequest
                 ? callAPI(request.type, request.endpoint, request.data, false, request.headers, {

@@ -8,6 +8,8 @@ import Config from "../config";
 import { getUserInfo, setUsername } from "../requests/user";
 import { getErrorMessage, getFormattedHours } from "../utils/formating";
 import { getHash } from "../utils/hash";
+import { isCommunityTokenKey } from "../utils/communityIdentity";
+import { StorageChangesObject } from "../config/config";
 import { isFirefox } from "../utils/";
 import { hasFirefoxDataPermission, requestFirefoxDataPermission } from "../utils/firefoxDataPermissions";
 
@@ -21,7 +23,7 @@ interface UserWorkState {
     userName: string;
     viewCount: number;
     minutesSaved: number;
-    segmentCount: number;
+    segmentCount: number | null;
 
     editingUsername: boolean;
     usernameLoading: boolean;
@@ -32,6 +34,15 @@ interface UserWorkState {
 
 class UserWork extends React.Component<UserWorkProps, UserWorkState> {
     userNameInputRef: React.RefObject<HTMLInputElement>;
+    private request = 0;
+    private identityChanged = (changes: StorageChangesObject) => {
+        if (Object.keys(changes).some(key => isCommunityTokenKey(key) && changes[key].oldValue !== undefined) ||
+            changes.userID || changes.serverPreferences || changes.testingServer || changes.officialServers) {
+            this.loadUserInfo();
+        } else if (changes.skipCount || changes.minutesSaved) {
+            this.forceUpdate();
+        }
+    };
     private permissionListener = () => {
         void this.syncFirefoxConsent();
     };
@@ -42,7 +53,7 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
             userName: "",
             viewCount: null,
             minutesSaved: 0,
-            segmentCount: Config.config.sponsorTimesContributed,
+            segmentCount: null,
             editingUsername: false,
             usernameLoading: true,
             contributionCalendarNewDismissed: Config.local.contributionCalendarNewDismissed,
@@ -54,6 +65,8 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
     }
 
     componentDidMount(): void {
+        Config.configLocalListeners.push(this.identityChanged);
+        Config.configSyncListeners.push(this.identityChanged);
         this.loadUserInfo();
         if (isFirefox()) {
             void this.syncFirefoxConsent();
@@ -63,6 +76,11 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
     }
 
     componentWillUnmount(): void {
+        this.request++;
+        for (const listeners of [Config.configLocalListeners, Config.configSyncListeners]) {
+            const index = listeners.indexOf(this.identityChanged);
+            if (index >= 0) listeners.splice(index, 1);
+        }
         if (isFirefox()) {
             chrome.permissions?.onAdded?.removeListener(this.permissionListener);
             chrome.permissions?.onRemoved?.removeListener(this.permissionListener);
@@ -89,11 +107,14 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
     };
 
     loadUserInfo(): void {
+        const request = ++this.request;
+        this.setState({ usernameLoading: true, userName: "", editingUsername: false, viewCount: null, segmentCount: null });
         getHash(Config.config.userID)
             .then((hash) => getUserInfo(hash))
             .then((res) => {
-                if (res.status === 200) {
+                if (request === this.request && res.status === 200) {
                     const userInfo = JSON.parse(res.responseText);
+                    if (!Number.isSafeInteger(userInfo.segmentCount) || userInfo.segmentCount < 0) return;
                     this.setState({
                         userName: userInfo.userName,
                         viewCount: userInfo.viewCount,
@@ -103,11 +124,11 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
 
                     Config.config.isVip = userInfo.vip;
                     Config.config.permissions = userInfo.permissions;
-                    Config.config.sponsorTimesContributed = userInfo.segmentCount;
                 }
             })
+            .catch(() => { /* Show retry instead of a stale or invented zero. */ })
             .finally(() => {
-                this.setState({ usernameLoading: false });
+                if (request === this.request) this.setState({ usernameLoading: false });
             });
     }
 
@@ -216,8 +237,11 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
                                         this.setState({ contributionCalendarNewDismissed: true });
                                     }} />
                             </div>
-                            <p id="sponsorTimesContributionsDisplay" className="u-mZ">
-                                {this.state.segmentCount.toLocaleString()}
+                            <p id="sponsorTimesContributionsDisplay" className="u-mZ" aria-live="polite">
+                                {this.state.segmentCount?.toLocaleString() ?? "—"}
+                                {this.state.segmentCount === null && !this.state.usernameLoading && !this.state.firefoxNeedsConsent &&
+                                    <button className="sbStatsRetry" title={uiMessage("migrationUnavailable")}
+                                        onClick={() => this.loadUserInfo()}>{uiMessage("migrationRetry")}</button>}
                             </p>
                         </div>
                     )}

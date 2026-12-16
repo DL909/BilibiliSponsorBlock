@@ -9,6 +9,8 @@ import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import Config from "../config";
 import { getHash } from "../utils/hash";
+import { isCommunityTokenKey } from "../utils/communityIdentity";
+import type { StorageChangesObject } from "../config/config";
 import { shortCategoryName } from "../utils/categoryUtils";
 import { asyncRequestToServer } from "../requests/requests";
 import {
@@ -279,8 +281,9 @@ function App() {
         };
     }, []);
     React.useEffect(() => {
-        const changed = (changes: Record<string, unknown>) => {
-            if (["userID", "serverPreferences", "testingServer", "officialServers"].some((key) => key in changes)) {
+        const changed = (changes: StorageChangesObject) => {
+            if (["userID", "serverPreferences", "testingServer", "officialServers"].some((key) => key in changes) ||
+                Object.keys(changes).some(key => isCommunityTokenKey(key) && changes[key].oldValue !== undefined)) {
                 setData(null);
                 setRetry((n) => n + 1);
             }

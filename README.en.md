@@ -78,8 +78,18 @@ Try the [sample marked video][demo] (starts at `0:47`, skips around `0:51` → `
 - **Firefox submission errors.** For 403, enable community contributions in the popup. Older releases can report 502 even after authorization. Update to 1.0.7.3 or later and reload the video page.
 - **Keep settings backups private.** They can include your community identity and local name. Only share anonymous segment data.
 - **Still seeing the old ZIP version?** Open **Details** at `chrome://extensions` or `edge://extensions`. Overwrite the loaded folder containing `manifest.json`, select **Reload**, then refresh open Bilibili tabs.
-- **Migrating settings and ID**: Export your primary config under **Settings → Backup** and import it on the new machine.
+- **Submissions dropped to zero after a move?** Keep the installation that still shows your contributions. Version 1.0.6 saved the community identity in the `OtherData` file, outside the main config. From 1.0.7 onward you can also export a fresh main config from the original installation. Back up the destination first, then import in the matching section.
 - **Privacy**: Lookups send only BV ID and video part; local UP rules and the 1-hour offline cache never leave your device; skip counts send only segment IDs and can be disabled. See [Privacy][privacy].
+
+### Restore just your identity or skip totals
+
+The source branch adds **Settings → Backup → Move to another device**. If your version lacks this panel, use the steps above.
+
+1. Export your identity on the original device. Save a separate backup of the destination, then choose **Check backup file**. You can also check older `OtherData` or `Config` files locally.
+2. Use the same community server on both devices. Compare the file’s identity code with the original device, then select **Restore identity only**. Both installations can now refresh the same submissions, skips by others and time saved for others. Separate identities cannot be merged.
+3. Your own skip totals come from browser settings. **Restore skip totals only** replaces them with the values in a main config after confirmation. The dedicated identity file omits these totals.
+
+A nickname, comparison code or legacy user ID cannot recover a missing identity. Never post backup files or their contents in issues.
 
 ---
 

@@ -683,13 +683,13 @@
         "message": "Check community server status."
     },
     "changeUserID": {
-        "message": "导入/导出您的私人用户ID"
+        "message": "Legacy private user ID"
     },
     "whatChangeUserID": {
-        "message": "私人ID应该被保密。如果他人获得了你的私人ID，他就可以冒充您。如果您想找公开用户ID，请点击弹出窗口中的剪贴板图标。"
+        "message": "For legacy services only. This ID cannot recover community contributions. Keep it private."
     },
     "setUserID": {
-        "message": "设置私人用户ID"
+        "message": "Set private user ID"
     },
     "userIDChangeWarning": {
         "message": "警告：更改私人用户ID是永久性的。您确定要这么做吗？请务必备份您的旧私人ID以防万一。"
@@ -920,6 +920,25 @@
     "exportOptionsWarning": {
         "message": "Importing replaces the corresponding settings and any community identity and nicknames included in the backup. Continue?"
     },
+    "migrationTitle": { "message": "Move to another device" },
+    "migrationGuide": { "message": "Export your identity on the original device, then check the file on the new device. Matching codes identify the same community contributions. Keep the file private." },
+    "migrationCode": { "message": "Identity code" },
+    "migrationRefresh": { "message": "Refresh contributions" },
+    "migrationExport": { "message": "Export identity" },
+    "migrationInspect": { "message": "Check backup file" },
+    "migrationApply": { "message": "Restore identity only" },
+    "migrationHistoryApply": { "message": "Restore skip totals only" },
+    "migrationNoIdentity": { "message": "No identity on this device yet" },
+    "migrationOtherServer": { "message": "Check the server settings. This server is incompatible or the backup belongs to a different server." },
+    "migrationLegacy": { "message": "No community identity found. This file cannot restore submissions or time saved for others. For 1.0.6, export Other Data on the original device and check that file. A nickname or legacy user ID cannot recover contributions." },
+    "migrationSettingsOnly": { "message": "Replace the corresponding settings and keep the current community identity?" },
+    "migrationConfirm": { "message": "Replace this server’s identity and local nickname? Your settings and skip totals will stay intact. Contributions cannot be merged. Export your current identity first." },
+    "migrationReplace": { "message": "Replace skip totals and time saved? The totals will not be added together." },
+    "migrationHistory": { "message": "$value1$ skips · $value2$ min saved", "placeholders": {"value1":{"content":"$1"},"value2":{"content":"$2"}} },
+    "migrationCounts": { "message": "$value1$ submissions · $value2$ skips by others · $value3$ min saved", "placeholders": {"value1":{"content":"$1"},"value2":{"content":"$2"},"value3":{"content":"$3"}} },
+    "migrationUnavailable": { "message": "Statistics unavailable. Try refreshing shortly." },
+    "migrationDone": { "message": "Restored" },
+    "migrationRetry": { "message": "Retry" },
     "backupRestoreFailed": {
         "message": "Could not restore the backup. Check browser storage and try again."
     },

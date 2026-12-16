@@ -1,8 +1,8 @@
 import {
     attachCommunityIdentity, extractCommunityIdentity, pickCommunityIdentity,
-    readCommunityIdentity, restoreBackup, validateCommunityIdentity,
+    readCommunityIdentity, restoreBackup, validateCommunityIdentity, communityTokenKey, identityFingerprint, skipHistory,
 } from "../src/utils/communityIdentity";
-import { callAPI, getReadOnlyServerAddress, importCommunityIdentity } from "../src/requests/background-request-proxy";
+import { callAPI, getReadOnlyServerAddress, importCommunityIdentity, readCommunitySummary } from "../src/requests/background-request-proxy";
 
 jest.mock("../src/config", () => ({ __esModule: true, default: {
     ready: Promise.resolve(), config: {}, local: {},
@@ -76,6 +76,76 @@ test("old exports without the identity field import cleanly", async () => {
     expect(identity).toEqual({});
     expect(await importCommunityIdentity(identity)).toBe(false);
     expect(storage).toEqual({});
+});
+
+test("1.0.6 main backups keep local history but cannot assert a community submission count", async () => {
+    const { config, identity } = extractCommunityIdentity({
+        userID: "old-id", skipCount: 22, minutesSaved: 18.7, sponsorTimesContributed: 14,
+    });
+    expect(config).toEqual({ userID: "old-id", skipCount: 22, minutesSaved: 18.7 });
+    expect(identity).toEqual({});
+    expect(skipHistory(config)).toEqual({ skipCount: 22, minutesSaved: 18.7 });
+    expect(skipHistory({ skipCount: 0, minutesSaved: 0 })).toEqual({ skipCount: 0, minutesSaved: 0 });
+    for (const invalid of [-1, Number.NaN, Infinity, "14", null]) {
+        expect(skipHistory({ skipCount: 0, minutesSaved: invalid })).toBeNull();
+        expect(() => extractCommunityIdentity({ skipCount: invalid, minutesSaved: 0 })).toThrow();
+    }
+});
+
+test("flat snapshots never put identity fields into sync and a nickname cannot replace credentials", async () => {
+    const name = "communityLocalName:" + BASE;
+    const { config, identity } = extractCommunityIdentity({ bsbCommunityInstallToken: TOKEN, [name]: "Saved", darkMode: true });
+    expect(config).toEqual({ darkMode: true });
+    expect(identity).toEqual({ bsbCommunityInstallToken: TOKEN, [name]: "Saved" });
+    storage = { ...identity };
+    expect(await importCommunityIdentity({ [name]: "Not a credential" })).toBe(false);
+    expect(storage).toEqual(identity);
+    expect(() => extractCommunityIdentity({ bsbCommunityInstallToken: "damaged" })).toThrow();
+});
+
+test("scoped transfers leave other servers intact and verify the active server", async () => {
+    const key = communityTokenKey(mockPrimary);
+    const old = { bsbCommunityInstallToken: TOKEN, ["communityLocalName:" + BASE]: "Original" };
+    storage = { ...old, ["communityLocalName:" + mockPrimary]: "Outdated" };
+    const changed = "123e4567-e89b-42d3-a456-426614174999";
+    expect(await importCommunityIdentity({ [key]: changed }, BASE)).toBe(false);
+    expect(await importCommunityIdentity({ bsbCommunityInstallToken: changed }, mockPrimary)).toBe(false);
+    expect(await importCommunityIdentity({ [key]: changed, bsbCommunityInstallToken: changed }, mockPrimary)).toBe(true);
+    expect(storage).toEqual({ ...old, [key]: changed });
+    const code = await identityFingerprint(BASE, TOKEN);
+    expect(code).toMatch(/^[A-F0-9]{4}(-[A-F0-9]{4}){2}$/);
+    expect(await identityFingerprint(BASE, TOKEN)).toBe(code);
+    expect(await identityFingerprint(mockPrimary, TOKEN)).not.toBe(code);
+    expect(await identityFingerprint(BASE, changed)).not.toBe(code);
+});
+
+test("inspecting an empty installation never mints a new identity or talks to the network", async () => {
+    const network = jest.spyOn(globalThis, "fetch");
+    try {
+        mockPrimary = "https://empty.invalid/community";
+        expect((await readCommunitySummary(BASE)).ok).toBe(false);
+        expect((await readCommunitySummary(mockPrimary)).ok).toBe(false);
+        expect(storage).toEqual({});
+        expect(network).not.toHaveBeenCalled();
+    } finally {
+        network.mockRestore();
+        mockPrimary = "https://test.invalid/community";
+    }
+});
+
+test("an old server response cannot replace restored statistics", async () => {
+    const key = communityTokenKey(mockPrimary);
+    await importCommunityIdentity({ [key]: TOKEN });
+    const mock = jest.spyOn(globalThis, "fetch").mockImplementationOnce(async () => {
+        await importCommunityIdentity({ [key]: "123e4567-e89b-42d3-a456-426614174789" });
+        return Response.json({ lifetime: { submissions: 0, skips: 0, savedMs: 0 } });
+    });
+    try {
+        expect((await readCommunitySummary(mockPrimary)).ok).toBe(false);
+        expect(mock).toHaveBeenCalledTimes(1);
+    } finally {
+        mock.mockRestore();
+    }
 });
 
 test("malformed identity entries are dropped, valid ones kept", async () => {

@@ -7,7 +7,9 @@ import { SERVER_ROUTER_STORAGE_KEY } from "../config/serverConfig";
 import { readResponseText } from "./readResponseText";
 import { isFirefox, objectToURI } from "../utils/";
 import { FIREFOX_DATA_PERMISSION_PREFIX, hasFirefoxDataPermission } from "../utils/firefoxDataPermissions";
-import { isCommunityIdentityKey, validateCommunityIdentity } from "../utils/communityIdentity";
+import {
+    communityTokenKey, identityForServer, isCommunityIdentityKey, isCommunityTokenKey, validateCommunityIdentity,
+} from "../utils/communityIdentity";
 import { ServerRouter } from "./serverRouter";
 import type { ServerRouterState } from "./serverRouter";
 import type { RequestClientOptions } from "./type/requestType";
@@ -115,14 +117,21 @@ function withIdentityStorage<T>(operation: () => Promise<T>): Promise<T> {
     return result;
 }
 
-export async function importCommunityIdentity(input: unknown): Promise<boolean> {
-    const identity = validateCommunityIdentity(input);
-    if (Object.keys(identity).length === 0) return false;
+export async function importCommunityIdentity(input: unknown, base?: string): Promise<boolean> {
+    const validated = validateCommunityIdentity(input);
+    if (!Object.keys(validated).some(isCommunityTokenKey) || Object.keys(input).length !== Object.keys(validated).length) return false;
+    if (base !== undefined && (base !== await getReadOnlyServerAddress() || !base.endsWith("/community"))) return false;
+    const identity = base ? identityForServer(validated, base) : validated;
+    if (!Object.keys(identity).length) return false;
     return withIdentityStorage(async () => {
-        const existing = await promiseStorage().local.get(null);
-        const staleKeys = Object.keys(existing).filter(
-            (key) => isCommunityIdentityKey(key) && !Object.prototype.hasOwnProperty.call(identity, key)
-        );
+        const existing = await promiseStorage().local.get(base ? [communityTokenKey(base), "communityLocalName:" + base] : null);
+        // Keep credentials for servers absent from the backup. Only remove an
+        // old nickname when replacing its token or when it has no identity.
+        const staleKeys = Object.keys(existing).filter(key => {
+            if (!key.startsWith("communityLocalName:") || key in identity) return false;
+            const tokenKey = communityTokenKey(key.slice("communityLocalName:".length));
+            return tokenKey in identity || !(tokenKey in existing);
+        });
 
         // A quota error must leave the existing token and display names intact.
         await promiseStorage().local.set(identity);
@@ -142,16 +151,16 @@ export async function importCommunityIdentity(input: unknown): Promise<boolean> 
     });
 }
 
-function getCommunityToken(base: string): Promise<string> {
+function getCommunityToken(base: string, existingOnly = false): Promise<string> {
     return withIdentityStorage(async () => {
         const cached = tokens.get(base);
         if (cached) return cached;
-        const key = base === "https://bili-community-segments-pilot-20261205.young-heart-7bbd.workers.dev/community"
-            ? "bsbCommunityInstallToken" : "bsbCommunityInstallToken:" + base;
+        const key = communityTokenKey(base);
         const stored = await promiseStorage().local.get(key);
         if (!stored) throw new Error("Storage unavailable");
         let token = validateCommunityIdentity(stored)[key];
         if (!token) {
+            if (existingOnly || key in stored) throw new Error("No valid community identity");
             token = crypto.randomUUID();
             await promiseStorage().local.set({ [key]: token });
         }
@@ -160,12 +169,14 @@ function getCommunityToken(base: string): Promise<string> {
     });
 }
 
-async function forwardCommunityRequest(base: string, type: string, endpoint: string, payload: Record<string, unknown>): Promise<FetchResponse> {
+async function forwardCommunityRequest(base: string, type: string, endpoint: string, payload: Record<string, unknown>,
+    existingOnly = false): Promise<FetchResponse> {
     const deny = { responseText: "", status: 405, ok: false };
     if (!base.endsWith("/community")) return deny;
     const [route, query] = endpoint.split("?");
     if (route === "/api/userInfo" && type === "GET") {
-        const data = await forwardCommunityRequest(base,"GET","/api/contributionStats",{year:Number(new Date(Date.now()+28800000).toISOString().slice(0,4))});
+        const data = await forwardCommunityRequest(base, "GET", "/api/contributionStats",
+            { year: Number(new Date(Date.now() + 28800000).toISOString().slice(0, 4)) }, existingOnly);
         if (!data.ok) return data;
         const info = JSON.parse(data.responseText);
         const key = "communityLocalName:"+base;
@@ -196,7 +207,7 @@ async function forwardCommunityRequest(base: string, type: string, endpoint: str
     let token: string | undefined;
     if (needsToken) {
         try {
-            token = await getCommunityToken(base);
+            token = await getCommunityToken(base, existingOnly);
         } catch {
             return { responseText: "COMMUNITY_STORAGE_UNAVAILABLE", status: 0, ok: false };
         }
@@ -222,12 +233,23 @@ async function forwardCommunityRequest(base: string, type: string, endpoint: str
             headers: { "Content-Type": "application/json" }, credentials: "omit", referrerPolicy: "no-referrer",
             redirect: "error", signal: AbortSignal.timeout(6000) });
         let responseText = await readResponseText(result, personal ? 128 * 1024 : 32 * 1024);
-        if (personal && result.ok) responseText = JSON.stringify({...JSON.parse(responseText), publicUserID:payload.publicUserID});
+        if (personal && result.ok) {
+            if (token !== tokens.get(base)) return deny;
+            responseText = JSON.stringify({...JSON.parse(responseText), publicUserID:payload.publicUserID});
+        }
         return { responseText, status: result.status, ok: result.ok };
     } catch (error) {
         const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
         return { responseText: timedOut ? "COMMUNITY_TIMEOUT" : "COMMUNITY_UNREACHABLE", status: 0, ok: false };
     }
+}
+
+// The backup inspector must never create an identity or query a server from a file.
+export async function readCommunitySummary(base: string): Promise<FetchResponse> {
+    if (base !== await getReadOnlyServerAddress() || !base?.endsWith("/community")) {
+        return { responseText: "", status: 405, ok: false };
+    }
+    return forwardCommunityRequest(base, "GET", "/api/userInfo", {}, true);
 }
 
 export async function callAPI(

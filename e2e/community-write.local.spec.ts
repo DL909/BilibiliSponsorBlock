@@ -97,5 +97,31 @@ test("@local-server community submit, vote, correct and show contributions",asyn
  expect(board.totals.skips).toBeGreaterThan(0);expect(board.topSaved.length).toBeGreaterThan(0);expect(board.topSegments.length).toBeGreaterThan(0);
  const dup=await fetch(endpoint+"/api/skipSegments",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...upload.request().postDataJSON(),token:randomUUID()})});expect(dup.status).toBe(200);
  expect(stats.lifetime.submissions).toBe(1);
+ // Recreate a 1.0.6 OtherData transfer against the same isolated D1 as the submission.
+ const options = await extensionContext.newPage();
+ const contribution = await extensionContext.newPage();
+ await options.goto("chrome-extension://" + extensionId + "/options/options.html#import");
+ await contribution.goto("chrome-extension://" + extensionId + "/contributions/index.html");
+ await expect(contribution.locator(".lifetime-summary")).toContainText("今日 +1 个片段");
+ const previousCode = await options.locator("#identityFingerprint").innerText();
+ const switchIdentity = async (token: string) => {
+     const snapshot = { __communityIdentity: { ["bsbCommunityInstallToken:" + endpoint]: token } };
+     await options.locator("#identityFile").setInputFiles({
+         name: "BilibiliSponsorBlockOtherData_test.json", mimeType: "application/json",
+         buffer: Buffer.from(JSON.stringify(snapshot)),
+     });
+     options.once("dialog", dialog => dialog.accept());
+     await options.locator("#identityApply").click();
+ };
+ await switchIdentity(randomUUID());
+ await expect(options.locator("#identityStats")).toContainText("提交 0 条");
+ await expect(options.locator("#identityFingerprint")).not.toHaveText(previousCode);
+ await expect(contribution.locator(".lifetime-summary article").last().locator("strong")).toHaveText(/^0\s*个片段/);
+ await switchIdentity(resp.request().postDataJSON().token);
+ await expect(options.locator("#identityStats")).toContainText("提交 1 条");
+ await expect(options.locator("#identityFingerprint")).toHaveText(previousCode);
+ await expect(contribution.locator(".lifetime-summary")).toContainText("今日 +1 个片段");
+ await contribution.close();
+ await options.close();
  console.log("anonymous skip counter + saved time and segment ranking populated"); console.log(JSON.stringify({originalUI:true,submission:upload.status(),skipObserved:await getMockVideoTime(page),upvote:vr.status(),correction:fix.status(),sharedCategory:"selfpromo",copyAndDownvote:down.status(),copiedDraft:true,legacyUserIDForwarded:false}));
 });

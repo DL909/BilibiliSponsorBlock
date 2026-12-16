@@ -46,6 +46,7 @@ import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/notice
 import { mountRulesPage } from "./options/rules/RulesPage";
 import { setupGitHubUpdate } from "./options/githubUpdate";
 import { setupSettingsSearch } from "./options/settingsSearch";
+import { backupConfirmation, downloadBackup, importCommunityIdentityToBackground, setupIdentityTransfer } from "./options/identityTransfer";
 import { hasFirefoxDataPermission, requestFirefoxDataPermission } from "./utils/firefoxDataPermissions";
 import {
     clearOfflineSnapshot,
@@ -457,6 +458,7 @@ async function init() {
     window.addEventListener("hashchange", () => selectSection(location.hash.slice(1)));
     selectSection(location.hash.slice(1));
     setupSettingsSearch();
+    setupIdentityTransfer();
 
     optionsContainer.classList.add("animated");
     const legacyEngineToggle = document.querySelector<HTMLInputElement>("#legacy-engine-enabled");
@@ -667,21 +669,6 @@ async function activatePrivateTextChange(element: HTMLElement) {
     element.querySelector(".option-hidden-section").classList.remove("hidden");
 }
 
-async function importCommunityIdentityToBackground(identity: Record<string, string>): Promise<boolean> {
-    if (Object.keys(identity).length === 0) return true;
-    return new Promise<boolean>((resolve) => {
-        chrome.runtime.sendMessage(
-            {
-                message: "importCommunityIdentity",
-                identity,
-            },
-            (applied) => {
-                resolve(!chrome.runtime.lastError && applied === true);
-            }
-        );
-    });
-}
-
 /**
  * Function to run when a textbox change is submitted
  *
@@ -693,7 +680,7 @@ async function setTextOption(option: string, element: HTMLElement, value: string
     const confirmMessage = element.getAttribute("data-confirm-message");
     const optionType = element.getAttribute("data-sync-type");
 
-    if (confirmMessage === null || confirm(uiMessage(confirmMessage))) {
+    if (option === "*" || confirmMessage === null || confirm(uiMessage(confirmMessage))) {
         // See if anything extra must be done
         switch (option) {
             case "*": {
@@ -702,6 +689,7 @@ async function setTextOption(option: string, element: HTMLElement, value: string
                 let identity: Record<string, string>;
                 try {
                     const extracted = extractCommunityIdentity(JSON.parse(value));
+                    if (!confirm(backupConfirmation(extracted))) return;
                     settings = optionType === "local" ? extracted.config : Config.syncStorageValues(extracted.config);
                     identity = extracted.identity;
                 } catch {
@@ -725,17 +713,8 @@ async function setTextOption(option: string, element: HTMLElement, value: string
 async function downloadConfig(element: Element) {
     const optionType = element.getAttribute("data-sync-type");
 
-    const file = document.createElement("a");
     const jsonData = await buildExportConfig(optionType);
-    const dateTimeString = new Date().toJSON().replace("T", "_").replace(/:/g, ".").replace(/.\d+Z/g, "");
-    file.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(jsonData))}`);
-    file.setAttribute(
-        "download",
-        `BilibiliSponsorBlock${optionType === "local" ? "OtherData" : "Config"}_${dateTimeString}.json`
-    );
-    document.body.append(file);
-    file.click();
-    file.remove();
+    downloadBackup(jsonData, optionType === "local" ? "OtherData" : "Config");
 }
 
 function uploadConfig(e: Event, element: HTMLElement) {

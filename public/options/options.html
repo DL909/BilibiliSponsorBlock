@@ -748,6 +748,29 @@
 			</div>
 
 			<div id="import" class="option-group hidden">
+				<section id="identityTransfer" aria-labelledby="identityHeading">
+					<h2 id="identityHeading">__MSG_migrationTitle__</h2>
+					<p class="small-description">__MSG_migrationGuide__</p>
+					<div class="identity-row">
+						<div>
+							<span>__MSG_migrationCode__</span>
+							<strong id="identityFingerprint" dir="auto"></strong>
+							<div id="identityHistory"></div>
+						</div>
+						<button type="button" id="identityRefresh" class="option-button" disabled>__MSG_migrationRefresh__</button>
+					</div>
+					<div id="identityStats" role="status"></div>
+					<div class="identity-actions">
+						<button type="button" id="identityExport" class="option-button" disabled>__MSG_migrationExport__</button>
+						<button type="button" id="identityInspect" class="option-button">__MSG_migrationInspect__</button>
+						<input id="identityFile" type="file" accept=".json,application/json" hidden />
+					</div>
+					<div id="identityPreview" role="status"></div>
+					<div class="identity-actions">
+						<button type="button" id="identityApply" class="option-button" hidden>__MSG_migrationApply__</button>
+						<button type="button" id="historyApply" class="option-button" hidden>__MSG_migrationHistoryApply__</button>
+					</div>
+				</section>
 				<div data-type="private-text-change" data-sync="userID" data-confirm-message="userIDChangeWarning">
 					<div class="option-button trigger-button">__MSG_changeUserID__</div>
 

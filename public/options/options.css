@@ -153,6 +153,35 @@ body {
 	color: var(--title);
 }
 
+#identityTransfer {
+	padding: 18px 20px;
+	border: 1px solid var(--border-color);
+	border-radius: 16px;
+	background: var(--menu-background);
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+#identityTransfer h2 { margin: 0; }
+#identityTransfer .small-description { margin: 6px 0 12px; }
+#identityTransfer [hidden] { display: none; }
+#identityTransfer .identity-row, #identityTransfer .identity-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+#identityTransfer .identity-row { justify-content: space-between; }
+#identityTransfer .option-button { margin: 0; font: inherit; white-space: normal; }
+#identityTransfer .identity-actions .option-button { margin-top: 10px; }
+#identityFingerprint { color: var(--selected-ink); margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
+#identityStats:not(:empty), #identityPreview:not(:empty) {
+	background: var(--selected-fill);
+	border-radius: 10px;
+	margin-top: 10px;
+	padding: 10px 12px;
+	white-space: pre-line;
+}
+
 .option-group > div,
 #classic-behavior > div,
 .option-group > div.section > div {

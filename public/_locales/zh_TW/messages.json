@@ -683,13 +683,13 @@
         "message": "查看社群伺服器狀態。"
     },
     "changeUserID": {
-        "message": "匯入/匯出您的私人使用者ID"
+        "message": "舊版私人使用者 ID"
     },
     "whatChangeUserID": {
-        "message": "私人ID應該被保密。如果他人獲得了您的私人ID，他就可以冒充您。如果您想找公開使用者ID，請點擊彈出視窗中的剪貼簿圖示。"
+        "message": "僅用於相容舊服務，無法還原社群貢獻。請勿分享私人 ID。"
     },
     "setUserID": {
-        "message": "設定私人使用者ID"
+        "message": "設定私人使用者 ID"
     },
     "userIDChangeWarning": {
         "message": "警告：更改私人使用者ID是永久性的。您確定要這麼做嗎？請務必備份您的舊私人ID以防萬一。"
@@ -920,6 +920,25 @@
     "exportOptionsWarning": {
         "message": "匯入會覆寫對應設定。備份中的社群身分和暱稱也會取代此裝置上的記錄。繼續匯入？"
     },
+    "migrationTitle": { "message": "跨裝置移轉" },
+    "migrationGuide": { "message": "在原裝置匯出身分，在新裝置檢查備份。兩端核對碼一致即可查看同一份社群貢獻。檔案僅供自己使用，請勿分享。" },
+    "migrationCode": { "message": "身分核對碼" },
+    "migrationRefresh": { "message": "重新整理社群統計" },
+    "migrationExport": { "message": "匯出社群身分" },
+    "migrationInspect": { "message": "檢查備份檔案" },
+    "migrationApply": { "message": "僅還原社群身分" },
+    "migrationHistoryApply": { "message": "僅還原跳過紀錄" },
+    "migrationNoIdentity": { "message": "本機尚無社群身分" },
+    "migrationOtherServer": { "message": "目前伺服器與備份不符或不支援社群身分，請檢查伺服器設定。" },
+    "migrationLegacy": { "message": "這份備份缺少社群身分，無法還原提交數與幫助他人的統計。使用 1.0.6 時，請在原裝置匯出「其他資料」並檢查該檔案。暱稱和舊版使用者 ID 無法代替社群身分。" },
+    "migrationSettingsOnly": { "message": "匯入將覆寫對應設定，保留目前的社群身分。繼續匯入？" },
+    "migrationConfirm": { "message": "將替換目前伺服器的社群身分和本機暱稱，保留設定與跳過紀錄。兩份貢獻不會合併，請先匯出目前身分。繼續還原？" },
+    "migrationReplace": { "message": "將覆寫跳過次數與節省時間，不累加。繼續還原？" },
+    "migrationHistory": { "message": "已跳過 $value1$ 次 · 節省 $value2$ 分鐘", "placeholders": {"value1":{"content":"$1"},"value2":{"content":"$2"}} },
+    "migrationCounts": { "message": "提交 $value1$ 則 · 幫助他人跳過 $value2$ 次 · 節省 $value3$ 分鐘", "placeholders": {"value1":{"content":"$1"},"value2":{"content":"$2"},"value3":{"content":"$3"}} },
+    "migrationUnavailable": { "message": "暫時無法讀取統計，請稍後重新整理。" },
+    "migrationDone": { "message": "已還原" },
+    "migrationRetry": { "message": "重試" },
     "backupRestoreFailed": {
         "message": "無法還原備份，請檢查瀏覽器儲存空間後重試。"
     },

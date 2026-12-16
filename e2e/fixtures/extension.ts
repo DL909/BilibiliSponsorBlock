@@ -11,7 +11,7 @@ type ExtensionFixtures = {
     sendContentMessage: <TResponse = unknown>(message: unknown) => Promise<TResponse>;
 };
 
-const extensionPath = process.env.BSB_E2E_EXTENSION_PATH || path.resolve(__dirname, "../../dist");
+export const extensionPath = process.env.BSB_E2E_EXTENSION_PATH || path.resolve(__dirname, "../../dist");
 const contentMessageTimeoutMs = 30_000;
 const contentMessageRetryMs = 100;
 const sponsorBlockApiPattern = "https://bsbsb.top/**";

@@ -683,13 +683,13 @@
         "message": "检查社区服务器状态。"
     },
     "changeUserID": {
-        "message": "导入/导出您的私人用户ID"
+        "message": "旧版私人用户 ID"
     },
     "whatChangeUserID": {
-        "message": "私人ID应该被保密。如果他人获得了你的私人ID，他就可以冒充您。如果您想找公开用户ID，请点击弹出窗口中的剪贴板图标。"
+        "message": "仅用于兼容旧服务，不能用于恢复社区贡献。请勿分享私人 ID。"
     },
     "setUserID": {
-        "message": "设置私人用户ID"
+        "message": "设置私人用户 ID"
     },
     "userIDChangeWarning": {
         "message": "警告：更改私人用户ID是永久性的。您确定要这么做吗？请务必备份您的旧私人ID以防万一。"
@@ -920,6 +920,25 @@
     "exportOptionsWarning": {
         "message": "导入会覆盖对应设置。备份中的社区身份和昵称也会替换此设备上的记录。继续导入？"
     },
+    "migrationTitle": { "message": "跨设备迁移" },
+    "migrationGuide": { "message": "在原设备导出身份，在新设备检查备份。两端核对码一致即可查看同一份社区贡献。文件只给自己使用，请勿分享。" },
+    "migrationCode": { "message": "身份核对码" },
+    "migrationRefresh": { "message": "刷新社区统计" },
+    "migrationExport": { "message": "导出社区身份" },
+    "migrationInspect": { "message": "检查备份文件" },
+    "migrationApply": { "message": "仅恢复社区身份" },
+    "migrationHistoryApply": { "message": "仅恢复跳过记录" },
+    "migrationNoIdentity": { "message": "本机还没有社区身份" },
+    "migrationOtherServer": { "message": "当前服务器与备份不匹配或不支持社区身份，请检查服务器设置。" },
+    "migrationLegacy": { "message": "这份备份缺少社区身份，无法恢复提交数和帮助他人的统计。使用 1.0.6 时，请在原设备导出「其他数据」并检查该文件。昵称和旧版用户 ID 无法代替社区身份。" },
+    "migrationSettingsOnly": { "message": "导入会覆盖对应设置，保留当前社区身份。继续导入？" },
+    "migrationConfirm": { "message": "将替换当前服务器上的社区身份和本地昵称，保留设置和跳过记录。两份贡献不会合并，请先导出当前身份。继续恢复？" },
+    "migrationReplace": { "message": "将覆盖跳过次数和节省时间，不累加。继续恢复？" },
+    "migrationHistory": { "message": "已跳过 $value1$ 次 · 节省 $value2$ 分钟", "placeholders": {"value1":{"content":"$1"},"value2":{"content":"$2"}} },
+    "migrationCounts": { "message": "提交 $value1$ 条 · 帮助他人跳过 $value2$ 次 · 节省 $value3$ 分钟", "placeholders": {"value1":{"content":"$1"},"value2":{"content":"$2"},"value3":{"content":"$3"}} },
+    "migrationUnavailable": { "message": "暂时无法读取统计，请稍后刷新。" },
+    "migrationDone": { "message": "已恢复" },
+    "migrationRetry": { "message": "重试" },
     "backupRestoreFailed": {
         "message": "无法恢复备份，请检查浏览器存储空间后重试。"
     },
