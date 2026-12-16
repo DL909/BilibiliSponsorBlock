@@ -8,11 +8,7 @@ const config = require("../webpack/webpack.dev")({ browser: "chrome" });
 
 const root = path.resolve(__dirname, "..");
 const output = path.join(root, "tmp", "simulated-extension");
-const nodes = [
-    { id: "official-primary", address: "https://bsbsb.top", kind: "primary" },
-    { id: "official-alias", address: "https://bsbsb.cc", kind: "alias" },
-    { id: "official-mirror", address: "http://103.236.70.57:9876", kind: "mirror" },
-];
+const nodes = require("../e2e/support/simulated-servers.json");
 const simulated = new Map([
     [path.join(root, "config.json"), {
         ...JSON.parse(readFileSync(path.join(root, "config.json.example"), "utf8")),

@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures/extension";
 import { defaultMockBvid, defaultMockCid, routeMockBilibiliVideoPage } from "./support/bilibiliPage";
 import { writeSyncStorage } from "./support/extensionStorage";
-import * as shippedServers from "../ota/servers.json";
+import simulatedServers from "./support/simulated-servers.json";
 
 test("restores a late time anchor after replacing its control host, without delaying other UI", async ({
     extensionPage: page, extensionServiceWorker,
@@ -61,7 +61,7 @@ test("mounts controls independently of a slow segment API and renders the late r
     let requests = 0;
     const response = new Promise<void>(resolve => { release = resolve; });
     // Include failover servers: the primary hash request times out at six seconds.
-    const officialOrigins = new Set(shippedServers.data.nodes.map(node => new URL(node.address).origin));
+    const officialOrigins = new Set(simulatedServers.map(node => new URL(node.address).origin));
     await extensionContext.route(url => officialOrigins.has(url.origin) && url.pathname.startsWith("/api/skipSegments/"), async route => {
         requests += 1;
         await response;
