@@ -3,7 +3,7 @@
  * @jest-environment-options {"url": "https://www.bilibili.com/video/BV1xx411c7mD/"}
  */
 
-import { PageType } from "../src/types";
+import { type NewVideoID, PageType } from "../src/types";
 
 describe("video page type state", () => {
     let parsedVideoID: string | null;
@@ -87,6 +87,47 @@ describe("video page type state", () => {
         expect(changes).toHaveBeenCalledTimes(1);
         expect(changes).toHaveBeenCalledWith({ videoID: parsedVideoID }, expect.anything());
         jest.useRealTimers();
+    });
+
+    test("clears the previous episode while a different BV loads, even without a second metadata event", async () => {
+        jest.useFakeTimers();
+        try {
+            const { createContentApp } = await import("../src/content/app");
+            const { checkVideoIDChange, getPageType, getVideoID } = await import("../src/utils/video");
+            createContentApp();
+            await checkVideoIDChange();
+            window.history.pushState({}, "", "/zh-Hans/video/BV1d7PfzSEnX?spm_id_from=333.788.videopod.sections");
+            parsedVideoID = null;
+            await checkVideoIDChange();
+            expect(getPageType()).toBe(PageType.Video);
+            expect(getVideoID()).toBeNull();
+            parsedVideoID = "BV1d7PfzSEnX+36592421943";
+            await jest.advanceTimersByTimeAsync(500);
+            expect(getVideoID()).toBe(parsedVideoID);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test("discards a late identity response even after navigating back to the same URL", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        const { checkVideoIDChange, getVideoID } = await import("../src/utils/video");
+        const { getBilibiliVideoID } = await import("../src/utils/parseVideoID");
+        createContentApp();
+        let release: () => void;
+        jest.mocked(getBilibiliVideoID).mockImplementationOnce(() => new Promise(resolve => {
+            release = () => resolve("BV1xx411c7mD+12345" as NewVideoID);
+        }));
+        const old = checkVideoIDChange();
+        window.history.pushState({}, "", "/en/video/BV1d7PfzSEnX/");
+        parsedVideoID = "BV1d7PfzSEnX+36592421943";
+        await checkVideoIDChange();
+        window.history.pushState({}, "", "/video/BV1xx411c7mD/");
+        parsedVideoID = "BV1xx411c7mD+654321";
+        await checkVideoIDChange();
+        release();
+        await old;
+        expect(getVideoID()).toBe(parsedVideoID);
     });
 
     test("keeps video context when video ID parsing temporarily fails on a video page", async () => {

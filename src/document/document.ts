@@ -7,6 +7,8 @@ import { getCidFromBvIdPage, getCidMap } from "./cidListMap";
 import { getFrameRate } from "./frameRateUtils";
 import { isPageMountReady, readPageMountState } from "./pageMount";
 import { observeDynamicAuthors } from "./dynamicAuthors";
+import { readPlaybackIdentity } from "./playbackIdentity";
+import type { VideoRoute } from "../utils/videoIdUtils";
 
 type PlayerManifest = { aid: AID | null; cid: CID | null; bvid: BVID | null; p: number };
 
@@ -75,7 +77,9 @@ async function windowMessageListener(message: MessageEvent) {
     }
     if (data?.source === sourceId && data?.responseType) {
         if (data.type === "getBvID") {
-            if (window?.__INITIAL_STATE__?.bvid && window?.__INITIAL_STATE__?.cid) {
+            if (data.payload && typeof data.payload === "object") {
+                sendMessageToContent(data, readPlaybackIdentity(data.payload as VideoRoute, readPlayerManifest()));
+            } else if (window?.__INITIAL_STATE__?.bvid && window?.__INITIAL_STATE__?.cid) {
                 sendMessageToContent(data, `${window?.__INITIAL_STATE__?.bvid}+${window?.__INITIAL_STATE__?.cid}`);
             } else {
                 sendMessageToContent(data, null);

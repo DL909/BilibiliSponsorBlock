@@ -7,9 +7,14 @@ import {
     getVideoInfoFromWindowOnplayerManifest,
 } from "./injectedScriptMessageUtils";
 import { CalculateAvidToBvid } from "./bvidAvidUtils";
+import { getVideoRoute, playbackPath, type VideoRoute } from "./videoIdUtils";
 
 export async function getBilibiliVideoID(url?: string): Promise<NewVideoID | null> {
     url ||= document?.URL;
+    const route = getVideoRoute(url);
+    // A missing CID during a collection switch is temporary. Never fall back to
+    // another episode or a bare "BV+" while the player is being updated.
+    if (route) return getVideoIDFromWindow(200, route);
 
     if (
         url.includes("www.bilibili.com/video/") ||
@@ -37,14 +42,15 @@ export async function getBilibiliVideoID(url?: string): Promise<NewVideoID | nul
 
 /**
  * communicate with the injected script via messages
- * get video info from `window.__INITIAL_SXTATE__` object
+ * Resolve a route against the player and page state in a single snapshot.
  */
-export function getVideoIDFromWindow(timeout = 200): Promise<NewVideoID | null> {
+export function getVideoIDFromWindow(timeout = 200, route?: VideoRoute): Promise<NewVideoID | null> {
     return getPropertyFromWindow<NewVideoID>(
         {
             sendType: "getBvID",
             responseType: "returnBvID",
         },
+        route,
         timeout,
     );
 }
@@ -79,8 +85,9 @@ export async function getBvIDFromURL(url: string): Promise<BVID | null> {
 
     // Get ID from url
     // video page
-    if (urlObject.host == "www.bilibili.com" && urlObject.pathname.startsWith("/video/")) {
-        const idMatch = urlObject.pathname.match(BILIBILI_VIDEO_URL_REGEX);
+    const path = playbackPath(urlObject.pathname);
+    if (urlObject.host == "www.bilibili.com" && path.startsWith("/video/")) {
+        const idMatch = path.match(BILIBILI_VIDEO_URL_REGEX);
         if (idMatch && idMatch[2]) {
             // BV id
             return idMatch[2] as BVID;
@@ -137,8 +144,9 @@ export async function getVideoIDFromURL(url: string): Promise<NewVideoID | null>
         let bvid: BVID | null = null;
 
         // Video page
-        if (urlObject.pathname.startsWith("/video/")) {
-            const idMatch = urlObject.pathname.match(BILIBILI_VIDEO_URL_REGEX);
+        const path = playbackPath(urlObject.pathname);
+        if (path.startsWith("/video/")) {
+            const idMatch = path.match(BILIBILI_VIDEO_URL_REGEX);
             if (idMatch && idMatch[2]) {
                 // BV id
                 bvid = idMatch[2] as BVID;

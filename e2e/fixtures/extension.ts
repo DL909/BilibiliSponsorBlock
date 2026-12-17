@@ -39,9 +39,7 @@ function getLaunchProxy(): { server: string; bypass?: string } | undefined {
 }
 
 export const test = base.extend<ExtensionFixtures>({
-    // Playwright requires fixture dependencies to use an object destructuring pattern.
-    // eslint-disable-next-line no-empty-pattern
-    extensionContext: async ({}, use) => {
+    extensionContext: async ({ locale }, use) => {
         assertExtensionBuildExists();
 
         const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "bsb-e2e-"));
@@ -60,6 +58,7 @@ export const test = base.extend<ExtensionFixtures>({
         }
 
         const context = await chromium.launchPersistentContext(userDataDir, {
+            locale,
             ...(process.env.BSB_E2E_EXECUTABLE_PATH
                 ? { executablePath: process.env.BSB_E2E_EXECUTABLE_PATH }
                 : { channel: "chromium" }),

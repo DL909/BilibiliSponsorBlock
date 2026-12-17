@@ -12,7 +12,7 @@ import { getPropertyFromWindow } from "./injectedScriptMessageUtils";
 import { logUiLifecycle } from "./logger";
 import { getBilibiliVideoID } from "./parseVideoID";
 import { injectScript } from "./scriptInjector";
-import { parseBvidAndCidFromVideoId } from "./videoIdUtils";
+import { getVideoRoute, parseBvidAndCidFromVideoId, playbackPath } from "./videoIdUtils";
 
 export type ChannelID = string & { __channelID: never };
 export enum ChannelIDStatus {
@@ -32,6 +32,9 @@ let videoMutationObserver: MutationObserver | null = null;
 let videoMutationListenerElement: HTMLElement | null = null;
 
 let videoID: NewVideoID | null = null;
+let identityRequest = 0;
+let identityRetry: ReturnType<typeof setTimeout> | undefined;
+const identityRetryDelays = [80, 180, 420, 900, 1800];
 let pageType: PageType = PageType.Unknown;
 let pageUrl = "";
 let channelIDInfo: ChannelIDInfo;
@@ -58,6 +61,10 @@ export function setupVideoModule() {
         }
     });
     addCleanupListener(offMetadata);
+    addCleanupListener(() => {
+        identityRequest++;
+        clearTimeout(identityRetry);
+    });
     setupCleanupListener();
     logUiLifecycle("video", "state", {
         action: "setupModule",
@@ -70,23 +77,13 @@ export function setupVideoModule() {
 
     addPageListeners();
 
-    // Register listener for URL change via Navigation API
+    // Wait for the committed URL. "navigate" can fire before pushState, or be cancelled.
     const navigationApiAvailable = "navigation" in window;
     if (navigationApiAvailable) {
-        // TODO: Remove type cast once type declarations are updated
-        const navigationListener = (e) =>
-            void handleRouteChange(
-                (e as unknown as Record<string, Record<string, string>>).destination.url,
-                "utils/video.navigation"
-            );
-        (window as unknown as { navigation: EventTarget }).navigation.addEventListener("navigate", navigationListener);
-
-        addCleanupListener(() => {
-            (window as unknown as { navigation: EventTarget }).navigation.removeEventListener(
-                "navigate",
-                navigationListener
-            );
-        });
+        const navigation = (window as unknown as { navigation: EventTarget }).navigation;
+        const navigationListener = () => void handleRouteChange(document.URL, "utils/video.navigation");
+        navigation.addEventListener("currententrychange", navigationListener);
+        addCleanupListener(() => navigation.removeEventListener("currententrychange", navigationListener));
     }
     // Record availability of Navigation API
     if (Config.local!.navigationApiAvailable !== navigationApiAvailable) {
@@ -106,29 +103,34 @@ export function setupVideoModule() {
 }
 
 export async function checkIfNewVideoID(): Promise<boolean> {
-    const id = await getBilibiliVideoID();
-
-    if (id === videoID) return false;
-    return await videoIDChange(id, { source: "utils/video.checkIfNewVideoID" });
+    return handleRouteChange(document.URL, "utils/video.checkIfNewVideoID", true);
 }
 
 export async function checkVideoIDChange(): Promise<boolean> {
-    const id = await getBilibiliVideoID();
-
-    return await videoIDChange(id, { source: "utils/video.checkVideoIDChange" });
+    return handleRouteChange(document.URL, "utils/video.checkVideoIDChange");
 }
 
-async function handleRouteChange(url: string, source: string): Promise<boolean> {
+async function handleRouteChange(url: string, source: string, onlyIfChanged = false, attempt = 0): Promise<boolean> {
+    const request = ++identityRequest;
+    clearTimeout(identityRetry);
     const nextPageType = updatePageContext(url, source);
+    const route = getVideoRoute(url);
+    const id = await getBilibiliVideoID(url);
+    if (request !== identityRequest || document.URL !== url) return false;
 
-    return await videoIDChange(
-        await getBilibiliVideoID(url),
-        {
-            url,
-            clearVideoOnNull: !pageTypeSupportsVideoID(nextPageType),
-            source,
-        }
-    );
+    // Reusing the same video element does not always produce another metadata event.
+    if (route && !id && attempt < identityRetryDelays.length) {
+        identityRetry = setTimeout(() => {
+            if (request === identityRequest && document.URL === url) {
+                void handleRouteChange(url, source, onlyIfChanged, attempt + 1);
+            }
+        }, identityRetryDelays[attempt]);
+    }
+    if (onlyIfChanged && id === videoID) return false;
+    return videoIDChange(id, {
+        url, source,
+        clearVideoOnNull: !pageTypeSupportsVideoID(nextPageType) || Boolean(route && route.bvid !== getBvID()),
+    });
 }
 
 async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOptions = {}): Promise<boolean> {
@@ -275,9 +277,10 @@ export function getPageTypeFromUrl(url = document.URL): PageType {
 
     const urlObject = new URL(url);
     if (urlObject.hostname === "www.bilibili.com") {
-        if (urlObject.pathname.startsWith("/video/")) {
+        const path = playbackPath(urlObject.pathname);
+        if (path.startsWith("/video/")) {
             nextPageType = PageType.Video;
-        } else if (urlObject.pathname.startsWith("/list/")) {
+        } else if (path.startsWith("/list/")) {
             nextPageType = PageType.List;
         } else if (urlObject.pathname.startsWith("/festival/")) {
             nextPageType = PageType.Festival;
@@ -443,10 +446,9 @@ async function refreshVideoAttachments(trigger = "unknown"): Promise<void> {
         void waiting
             .then((e) => (embedLastUrl = e.getAttribute("href")!))
             .then(() => (waitingForEmbed = false))
-            .then(() => getBilibiliVideoID())
-            .then((id) => videoIDChange(id, { source: "utils/video.refreshVideoAttachments.embed" }));
+            .then(() => handleRouteChange(document.URL, "utils/video.refreshVideoAttachments.embed"));
     } else {
-        void videoIDChange(await getBilibiliVideoID(), { source: "utils/video.refreshVideoAttachments" });
+        void handleRouteChange(document.URL, "utils/video.refreshVideoAttachments");
     }
 }
 
@@ -454,7 +456,11 @@ function windowListenerHandler(event: MessageEvent): void {
     const data = event.data;
     const dataType = data.type;
 
-    if (data.source !== "sponsorblock") return;
+    if (data?.source !== "sponsorblock") return;
+    if ((dataType === "navigation" || dataType === "data") && getVideoRoute(document.URL)) {
+        void checkIfNewVideoID();
+        return;
+    }
 
     if (dataType === "navigation") {
         const routeUrl = typeof data.url === "string" ? data.url : document.URL;
