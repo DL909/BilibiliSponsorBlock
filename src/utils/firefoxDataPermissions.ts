@@ -26,10 +26,13 @@ export async function hasFirefoxDataPermission(permission: FirefoxDataPermission
 }
 
 export async function requestFirefoxDataPermission(permission: FirefoxDataPermission): Promise<boolean> {
-    if (await hasFirefoxDataPermission(permission)) return true;
+    if (!isFirefox()) return true;
     try {
         const api = chromeP.permissions as unknown as FirefoxDataPermissions;
-        return await api.request({ data_collection: [permission] });
+        // Firefox only shows the prompt when permissions.request() is called in the
+        // same turn as the user input. Awaiting getAll() (or any preflight) first
+        // loses the gesture token and the request is rejected silently.
+        return Boolean(await api.request({ data_collection: [permission] }));
     } catch {
         return false;
     }

@@ -74,9 +74,9 @@ test("Firefox returns true when data_collection includes permission", async () =
     mockPermissions.getAll.mockResolvedValue({
         data_collection: ["browsingActivity", "websiteContent", "authenticationInfo"],
     });
+    mockPermissions.request.mockResolvedValue(true);
     expect(await hasFirefoxDataPermission("authenticationInfo")).toBe(true);
     expect(await requestFirefoxDataPermission("authenticationInfo")).toBe(true);
-    expect(mockPermissions.request).not.toHaveBeenCalled();
 });
 
 test("Gecko forks without data_collection support in permissions.getAll are not blocked", async () => {
@@ -89,11 +89,25 @@ test("getAll rejection safely returns false", async () => {
     expect(await hasFirefoxDataPermission("authenticationInfo")).toBe(false);
 });
 
-test("requestFirefoxDataPermission prompts when missing", async () => {
+test("requestFirefoxDataPermission prompts without a permission preflight", async () => {
     mockPermissions.getAll.mockResolvedValue({ data_collection: ["browsingActivity"] });
     mockPermissions.request.mockResolvedValue(true);
     expect(await requestFirefoxDataPermission("authenticationInfo")).toBe(true);
     expect(mockPermissions.request).toHaveBeenCalledWith({ data_collection: ["authenticationInfo"] });
+    // A preflight await before permissions.request() drops Firefox's user gesture token.
+    expect(mockPermissions.getAll).not.toHaveBeenCalled();
+});
+
+test("requestFirefoxDataPermission invokes permissions.request synchronously", () => {
+    mockPermissions.getAll.mockResolvedValue({ data_collection: ["browsingActivity"] });
+    mockPermissions.request.mockResolvedValue(true);
+    void requestFirefoxDataPermission("authenticationInfo");
+    expect(mockPermissions.request).toHaveBeenCalledTimes(1);
+});
+
+test("requestFirefoxDataPermission reports a rejected prompt instead of throwing", async () => {
+    mockPermissions.request.mockRejectedValue(new Error("permissions.request may only be called from a user input handler"));
+    expect(await requestFirefoxDataPermission("authenticationInfo")).toBe(false);
 });
 
 test("missing Firefox contribution permission returns actionable 403 error message", async () => {

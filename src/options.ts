@@ -85,8 +85,9 @@ async function init() {
         button.addEventListener("click", async () => {
             button.disabled = true;
             try {
-                await requestFirefoxDataPermission("authenticationInfo");
+                const granted = await requestFirefoxDataPermission("authenticationInfo");
                 await refreshConsent();
+                if (!granted) showMessage(uiMessage("firefoxContributionPermissionRequired"), "error");
             } finally {
                 button.disabled = false;
             }

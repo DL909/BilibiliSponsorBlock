@@ -100,6 +100,8 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
             if (granted) {
                 this.setState({ usernameLoading: true });
                 this.loadUserInfo();
+            } else {
+                this.props.messageApi.error(uiMessage("firefoxContributionPermissionRequired"));
             }
         } finally {
             this.setState({ firefoxConsentBusy: false });
